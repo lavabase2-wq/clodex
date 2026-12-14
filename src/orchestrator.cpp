@@ -4,6 +4,7 @@
 
 #include <vector>
 
+#include "i18n.hpp"
 #include "util.hpp"
 
 namespace {
@@ -174,7 +175,7 @@ void Orchestrator::stopAll() {
 }
 
 std::string Orchestrator::addSystemMessage(const std::string& convId, const std::string& text,
-                                           const std::string& tone) {
+                                           const std::string& tone, const std::string& kind) {
     json::Value msg = json::Value::object();
     std::string id = util::newId();
     json::Value parts = json::Value::array();
@@ -182,6 +183,7 @@ std::string Orchestrator::addSystemMessage(const std::string& convId, const std:
     p.set("t", "text").set("text", text);
     parts.push(p);
     msg.set("id", id).set("from", "system").set("tone", tone).set("parts", parts).set("ts", util::nowMs());
+    if (!kind.empty()) msg.set("kind", kind);
     store_.mutate(convId, [&](json::Value& c) { c.at("messages").push(msg); });
     store_.save(convId);
     json::Value ev = json::Value::object();
@@ -190,9 +192,11 @@ std::string Orchestrator::addSystemMessage(const std::string& convId, const std:
     return id;
 }
 
-void Orchestrator::setPhase(const std::string& convId, const std::string& phase, const std::string& label) {
+void Orchestrator::setPhase(const std::string& convId, const std::string& phase, const std::string& label, int round,
+                            const std::string& agent) {
     json::Value ev = json::Value::object();
     ev.set("type", "phase").set("convId", convId).set("phase", phase).set("label", label);
+    ev.set("round", round).set("agent", agent);
     emit_(ev);
 }
 
@@ -299,7 +303,7 @@ AgentResult Orchestrator::turn(const std::string& convId, const json::Value& set
         for (auto& m : c["messages"].items())
             if (m["id"].asString() == msgId) hasParts = m["parts"].size() > 0;
         if (!hasParts) {
-            sink.onStatus("Nouvelle session…");
+            sink.onStatus(i18n::tr("Nouvelle session…", "New session…"));
             res = runAgent(cfg, "", prompt, sink, cancel);
         }
     }
@@ -380,7 +384,10 @@ void Orchestrator::run(const std::string& convId, const std::string& text, std::
     }
 
     if (ws.empty() || !util::dirExists(util::widen(ws))) {
-        addSystemMessage(convId, "Choisissez d'abord un dossier de projet valide, en haut de la conversation", "error");
+        addSystemMessage(convId,
+                         i18n::tr("Choisissez d'abord un dossier de projet valide, en haut de la conversation",
+                                  "First choose a valid project folder, at the top of the conversation"),
+                         "error", "noWorkspace");
         return;
     }
 
@@ -389,7 +396,7 @@ void Orchestrator::run(const std::string& convId, const std::string& text, std::
     int maxRounds = static_cast<int>(settings["maxRounds"].asInt(3));
 
     auto finish = [&] {
-        if (cancel.cancelled()) addSystemMessage(convId, "Arrêté à votre demande", "warn");
+        if (cancel.cancelled()) addSystemMessage(convId, i18n::tr("Arrêté à votre demande", "Stopped at your request"), "warn", "stopped");
         setPhase(convId, "idle", "");
     };
 
@@ -400,7 +407,7 @@ void Orchestrator::run(const std::string& convId, const std::string& text, std::
         AgentKind target = lower.rfind("@claude", 0) == 0 ? AgentKind::Claude : AgentKind::Codex;
         std::string body = util::trim(trimmed.substr(target == AgentKind::Claude ? 7 : 6));
         bool isArch = target == arch;
-        setPhase(convId, "direct", std::string(agentName(target)) + " répond");
+        setPhase(convId, "direct", std::string(agentName(target)) + i18n::tr(" répond", " is answering"), 0, agentId(target));
         std::string prompt = directPrompt(target, isArch ? dev : arch, isArch, ws, body);
         std::string role = isArch ? "architect" : "developer";
         // Commande « / » : envoyée telle quelle à Claude Code ; émulée pour Codex
@@ -423,7 +430,9 @@ void Orchestrator::run(const std::string& convId, const std::string& text, std::
             } else if (cmd == "compact") {
                 store_.mutate(convId, [&](json::Value& c) { c.at("sessions").set("codex:" + role, ""); });
                 store_.save(convId);
-                addSystemMessage(convId, "Nouvelle session Codex : le contexte précédent est libéré", "ok");
+                addSystemMessage(convId, i18n::tr("Nouvelle session Codex : le contexte précédent est libéré",
+                                                  "New Codex session: the previous context is cleared"),
+                                 "ok", "compact");
                 finish();
                 return;
             }
@@ -434,7 +443,7 @@ void Orchestrator::run(const std::string& convId, const std::string& text, std::
     }
 
     // 1. Plan.
-    setPhase(convId, "plan", std::string(agentName(arch)) + " prépare le plan");
+    setPhase(convId, "plan", std::string(agentName(arch)) + i18n::tr(" prépare le plan", " is writing the plan"), 0, agentId(arch));
     AgentResult plan = turn(convId, settings, arch, "architect", "plan", 0, planPrompt(arch, dev, ws, text), cancel);
     if (!plan.ok) { finish(); return; }
     if (marker(plan.finalText, "STATUT").find("REPONDU") != std::string::npos ||
@@ -444,14 +453,17 @@ void Orchestrator::run(const std::string& convId, const std::string& text, std::
     }
 
     // 2. Implémentation.
-    setPhase(convId, "code", std::string(agentName(dev)) + " écrit le code");
+    setPhase(convId, "code", std::string(agentName(dev)) + i18n::tr(" écrit le code", " is writing the code"), 0, agentId(dev));
     AgentResult work = turn(convId, settings, dev, "developer", "code", 0,
                             codePrompt(dev, arch, ws, text, plan.finalText), cancel);
     if (!work.ok) { finish(); return; }
 
     // 3. Revue ↔ corrections.
     for (int round = 1; round <= maxRounds; ++round) {
-        setPhase(convId, "review", std::string(agentName(arch)) + " relit le code (revue " + std::to_string(round) + ")");
+        setPhase(convId, "review",
+                 std::string(agentName(arch)) + i18n::tr(" relit le code (revue ", " is reviewing the code (review ") +
+                     std::to_string(round) + ")",
+                 round, agentId(arch));
         AgentResult review = turn(convId, settings, arch, "architect", "review", round,
                                   reviewPrompt(arch, dev, ws, work.finalText, round), cancel);
         if (!review.ok) { finish(); return; }
@@ -461,22 +473,29 @@ void Orchestrator::run(const std::string& convId, const std::string& text, std::
         if (verdict.empty()) approved = upper(review.finalText).find("CORRECTION") == std::string::npos;
         if (approved) {
             addSystemMessage(convId,
-                             "Travail approuvé par " + std::string(agentName(arch)) + " après " +
-                                 std::to_string(round) + (round > 1 ? " revues" : " revue"),
-                             "success");
+                             i18n::tr("Travail approuvé par " + std::string(agentName(arch)) + " après " +
+                                          std::to_string(round) + (round > 1 ? " revues" : " revue"),
+                                      "Work approved by " + std::string(agentName(arch)) + " after " +
+                                          std::to_string(round) + (round > 1 ? " reviews" : " review")),
+                             "success", "approved");
             finish();
             return;
         }
         if (round == maxRounds) {
             addSystemMessage(convId,
-                             "Limite de " + std::to_string(maxRounds) +
-                                 " cycles de revue atteinte sans approbation. Les remarques de l'architecte sont "
-                                 "ci-dessus : envoyez un message pour continuer.",
-                             "warn");
+                             i18n::tr("Limite de " + std::to_string(maxRounds) +
+                                          " cycles de revue atteinte sans approbation. Les remarques de l'architecte sont "
+                                          "ci-dessus : envoyez un message pour continuer.",
+                                      "Limit of " + std::to_string(maxRounds) +
+                                          " review cycles reached without approval. The architect's notes are above: "
+                                          "send a message to continue."),
+                             "warn", "limit");
             finish();
             return;
         }
-        setPhase(convId, "fix", std::string(agentName(dev)) + " corrige (revue " + std::to_string(round) + ")");
+        setPhase(convId, "fix",
+                 std::string(agentName(dev)) + i18n::tr(" corrige (revue ", " is fixing (review ") + std::to_string(round) + ")",
+                 round, agentId(dev));
         work = turn(convId, settings, dev, "developer", "fix", round,
                     fixPrompt(dev, arch, ws, review.finalText, round), cancel);
         if (!work.ok) { finish(); return; }

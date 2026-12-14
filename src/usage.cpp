@@ -12,6 +12,7 @@
 
 #include "checks.hpp"
 #include "process.hpp"
+#include "i18n.hpp"
 #include "util.hpp"
 
 namespace usage {
@@ -95,30 +96,30 @@ void scanDescriptions(const std::wstring& dir, std::map<std::string, std::string
 
 const std::map<std::string, std::string>& builtinClaude() {
     static const std::map<std::string, std::string> m = {
-        {"compact", "Résume la conversation pour libérer du contexte"},
-        {"clear", "Repart d'une conversation vide"},
-        {"context", "Montre ce qui occupe le contexte"},
-        {"usage", "Affiche vos limites d'utilisation"},
-        {"cost", "Coût et durée de la session"},
-        {"init", "Crée un CLAUDE.md qui décrit le projet"},
-        {"review", "Revue d'une pull request"},
-        {"code-review", "Revue du diff en cours"},
-        {"security-review", "Revue de sécurité des changements"},
-        {"simplify", "Simplifie le code modifié"},
-        {"verify", "Vérifie que le travail fonctionne"},
-        {"debug", "Aide au débogage"},
-        {"insights", "Analyse de vos sessions"},
-        {"recap", "Récapitulatif de la session"},
-        {"model", "Change de modèle"},
-        {"effort", "Change l'effort de raisonnement"},
-        {"memory", "Modifie la mémoire du projet"},
-        {"agents", "Gère les sous-agents"},
-        {"mcp", "Serveurs MCP"},
-        {"doctor", "Diagnostic de l'installation"},
-        {"loop", "Répète une tâche à intervalle"},
-        {"goal", "Fixe un objectif à atteindre"},
-        {"batch", "Lance un travail en lot"},
-        {"advisor", "Demande l'avis d'un conseiller"},
+        {"compact", i18n::tr("Résume la conversation pour libérer du contexte", "Summarize the conversation to free up context")},
+        {"clear", i18n::tr("Repart d'une conversation vide", "Start from an empty conversation")},
+        {"context", i18n::tr("Montre ce qui occupe le contexte", "Show what fills the context")},
+        {"usage", i18n::tr("Affiche vos limites d'utilisation", "Show your usage limits")},
+        {"cost", i18n::tr("Coût et durée de la session", "Session cost and duration")},
+        {"init", i18n::tr("Crée un CLAUDE.md qui décrit le projet", "Create a CLAUDE.md describing the project")},
+        {"review", i18n::tr("Revue d'une pull request", "Review a pull request")},
+        {"code-review", i18n::tr("Revue du diff en cours", "Review the current diff")},
+        {"security-review", i18n::tr("Revue de sécurité des changements", "Security review of the changes")},
+        {"simplify", i18n::tr("Simplifie le code modifié", "Simplify the changed code")},
+        {"verify", i18n::tr("Vérifie que le travail fonctionne", "Check that the work runs")},
+        {"debug", i18n::tr("Aide au débogage", "Debugging help")},
+        {"insights", i18n::tr("Analyse de vos sessions", "Analysis of your sessions")},
+        {"recap", i18n::tr("Récapitulatif de la session", "Session recap")},
+        {"model", i18n::tr("Change de modèle", "Switch model")},
+        {"effort", i18n::tr("Change l'effort de raisonnement", "Change reasoning effort")},
+        {"memory", i18n::tr("Modifie la mémoire du projet", "Edit project memory")},
+        {"agents", i18n::tr("Gère les sous-agents", "Manage subagents")},
+        {"mcp", i18n::tr("Serveurs MCP", "MCP servers")},
+        {"doctor", i18n::tr("Diagnostic de l'installation", "Check the installation")},
+        {"loop", i18n::tr("Répète une tâche à intervalle", "Repeat a task on an interval")},
+        {"goal", i18n::tr("Fixe un objectif à atteindre", "Set a goal to reach")},
+        {"batch", i18n::tr("Lance un travail en lot", "Run a batch job")},
+        {"advisor", i18n::tr("Demande l'avis d'un conseiller", "Ask an advisor")},
     };
     return m;
 }
@@ -135,14 +136,14 @@ json::Value parseClaudeUsage(const std::string& text) {
         std::string lw = util::toLower(what);
         json::Value w = json::Value::object();
         std::string label = what, id = what;
-        if (lw.find("session") != std::string::npos) { label = "Session (5 h)"; id = "session"; }
+        if (lw.find("session") != std::string::npos) { label = i18n::tr("Session (5 h)", "Session (5 h)"); id = "session"; }
         else if (lw.find("week") != std::string::npos) {
             id = "week";
             std::smatch sm;
             std::string scope;
             static const std::regex paren(R"(\(([^)]+)\))");
             if (std::regex_search(what, sm, paren)) scope = sm[1].str();
-            label = scope.empty() || util::toLower(scope) == "all models" ? "Semaine" : "Semaine · " + scope;
+            label = scope.empty() || util::toLower(scope) == "all models" ? std::string(i18n::tr("Semaine", "Week")) : i18n::tr("Semaine · ", "Week · ") + scope;
             if (!scope.empty() && util::toLower(scope) != "all models") id = "week:" + scope;
         }
         w.set("id", id).set("label", label).set("usedPercent", std::stoi((*it)[2].str()));
@@ -171,8 +172,8 @@ json::Value codexWindow(const json::Value& w, bool camel) {
     double used = camel ? w["usedPercent"].asNumber() : w["used_percent"].asNumber();
     int64_t mins = camel ? w["windowDurationMins"].asInt() : w["window_minutes"].asInt();
     int64_t resets = camel ? w["resetsAt"].asInt() : w["resets_at"].asInt();
-    std::string label = mins == 300 ? "Session (5 h)" : mins == 10080 ? "Semaine"
-                        : mins % 1440 == 0 ? std::to_string(mins / 1440) + " j"
+    std::string label = mins == 300 ? std::string("Session (5 h)") : mins == 10080 ? std::string(i18n::tr("Semaine", "Week"))
+                        : mins % 1440 == 0 ? std::to_string(mins / 1440) + i18n::tr(" j", " d")
                                            : std::to_string(mins / 60) + " h";
     o.set("id", mins == 300 ? "session" : mins == 10080 ? "week" : std::to_string(mins))
         .set("label", label)
@@ -335,9 +336,9 @@ void refreshCodex(const std::wstring& cwd) {
         list.push(o);
     };
     // Commandes gérées par Clodex (Codex n'interprète pas « / » en mode non interactif).
-    add("review", "Revue de code des changements en cours", "/review");
-    add("init", "Crée un AGENTS.md qui décrit le projet", "/init");
-    add("compact", "Repart d'une session neuve avec un résumé", "/compact");
+    add("review", i18n::tr("Revue de code des changements en cours", "Code review of the current changes"), "/review");
+    add("init", i18n::tr("Crée un AGENTS.md qui décrit le projet", "Create an AGENTS.md describing the project"), "/init");
+    add("compact", i18n::tr("Repart d'une session neuve avec un résumé", "Start a fresh session with a summary"), "/compact");
     for (auto& entry : skills["data"].items()) {
         for (auto& s : entry["skills"].items()) {
             if (s.has("enabled") && !s["enabled"].asBool()) continue;

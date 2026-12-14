@@ -17,6 +17,7 @@
 #include <thread>
 #include <vector>
 
+#include "i18n.hpp"
 #include "util.hpp"
 #include "whisper.h"
 
@@ -81,7 +82,7 @@ std::wstring modelPath() { return modelsDir() + L"\\" + kModelFile; }
 bool loadModel(std::string& err) {
     if (g_ctx) return true;
     FILE* f = _wfopen(modelPath().c_str(), L"rb");
-    if (!f) { err = "Modèle de dictée introuvable."; return false; }
+    if (!f) { err = i18n::tr("Modèle de dictée introuvable.", "Dictation model not found."); return false; }
     whisper_model_loader loader{};
     loader.context = f;
     loader.read = [](void* ctx, void* out, size_t n) -> size_t { return fread(out, 1, n, (FILE*)ctx); };
@@ -91,7 +92,7 @@ bool loadModel(std::string& err) {
     cp.use_gpu = false;
     cp.flash_attn = true;
     g_ctx = whisper_init_with_params(&loader, cp);
-    if (!g_ctx) { err = "Impossible de charger le modèle de dictée."; return false; }
+    if (!g_ctx) { err = i18n::tr("Impossible de charger le modèle de dictée.", "Could not load the dictation model."); return false; }
     return true;
 }
 
@@ -311,8 +312,10 @@ void captureLoop() {
     if (waveInOpen(&wi, WAVE_MAPPER, &fmt, (DWORD_PTR)evt, 0, CALLBACK_EVENT) != MMSYSERR_NOERROR) {
         CloseHandle(evt);
         g_recording = false;
-        emitState("idle", "Aucun micro disponible. Vérifiez qu'un micro est branché et autorisé dans "
-                          "Paramètres > Confidentialité > Microphone.");
+        emitState("idle", i18n::tr("Aucun micro disponible. Vérifiez qu'un micro est branché et autorisé dans "
+                                   "Paramètres > Confidentialité > Microphone.",
+                                   "No microphone available. Check that a microphone is plugged in and allowed in "
+                                   "Settings > Privacy > Microphone."));
         return;
     }
     const int kBuf = 8, kBufSamples = kFrame * 2;  // 8 × 40 ms
@@ -404,11 +407,12 @@ bool downloadModel(const Emit& log) {
     };
     if (modelInstalled()) return true;
     std::wstring part = modelPath() + L".part";
-    line("Téléchargement du modèle de dictée Whisper large-v3-turbo (" + std::to_string(kModelSize >> 20) + " Mo)…");
+    line(i18n::tr("Téléchargement du modèle de dictée Whisper large-v3-turbo (", "Downloading the Whisper large-v3-turbo dictation model (") +
+         std::to_string(kModelSize >> 20) + i18n::tr(" Mo)…", " MB)…"));
 
     HINTERNET ses = WinHttpOpen(L"Clodex/1.0", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME,
                                 WINHTTP_NO_PROXY_BYPASS, 0);
-    if (!ses) { line("Connexion impossible."); return false; }
+    if (!ses) { line(i18n::tr("Connexion impossible.", "Could not connect.")); return false; }
     HINTERNET con = WinHttpConnect(ses, kModelHost, INTERNET_DEFAULT_HTTPS_PORT, 0);
     HINTERNET req = con ? WinHttpOpenRequest(con, L"GET", kModelPath, nullptr, WINHTTP_NO_REFERER,
                                              WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE)
@@ -420,7 +424,7 @@ bool downloadModel(const Emit& log) {
         WinHttpQueryHeaders(req, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_HEADER_NAME_BY_INDEX,
                             &statusCode, &sz, WINHTTP_NO_HEADER_INDEX);
     if (!ok || statusCode != 200) {
-        line("Échec du téléchargement (HTTP " + std::to_string(statusCode) + ").");
+        line(i18n::tr("Échec du téléchargement (HTTP ", "Download failed (HTTP ") + std::to_string(statusCode) + ").");
         if (req) WinHttpCloseHandle(req);
         if (con) WinHttpCloseHandle(con);
         WinHttpCloseHandle(ses);
@@ -446,7 +450,7 @@ bool downloadModel(const Emit& log) {
         if (pct != lastPct) {
             lastPct = pct;
             progress = (std::min)(pct, 100);
-            line("Modèle de dictée : " + std::to_string((std::min)(pct, 100)) + " %");
+            line(i18n::tr("Modèle de dictée : ", "Dictation model: ") + std::to_string((std::min)(pct, 100)) + " %");
         }
     }
     if (f) fclose(f);
@@ -460,22 +464,23 @@ bool downloadModel(const Emit& log) {
 
     if (!ok || !f || total != kModelSize || hex(digest, 32) != kModelSha256) {
         DeleteFileW(part.c_str());
-        line("Le fichier téléchargé est incomplet ou ne correspond pas à l'empreinte attendue.");
+        line(i18n::tr("Le fichier téléchargé est incomplet ou ne correspond pas à l'empreinte attendue.",
+                 "The downloaded file is incomplete or does not match the expected checksum."));
         return false;
     }
     if (!MoveFileExW(part.c_str(), modelPath().c_str(), MOVEFILE_REPLACE_EXISTING)) {
-        line("Impossible d'enregistrer le modèle.");
+        line(i18n::tr("Impossible d'enregistrer le modèle.", "Could not save the model."));
         return false;
     }
     progress = 100;
-    line("Modèle de dictée installé et vérifié.");
+    line(i18n::tr("Modèle de dictée installé et vérifié.", "Dictation model installed and verified."));
     return true;
 }
 
 void start() {
     if (g_recording) return;
     if (!modelInstalled()) {
-        emitState("idle", "Le modèle de dictée n'est pas encore installé.");
+        emitState("idle", i18n::tr("Le modèle de dictée n'est pas encore installé.", "The dictation model is not installed yet."));
         return;
     }
     if (g_capture.joinable()) g_capture.join();

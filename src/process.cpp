@@ -1,5 +1,6 @@
 #include "process.hpp"
 
+#include "i18n.hpp"
 #include "util.hpp"
 
 ChildProcess::~ChildProcess() {
@@ -43,7 +44,7 @@ bool ChildProcess::start(const std::wstring& commandLine, const std::wstring& cw
            inWrite = nullptr;
     if (!CreatePipe(&outRead, &outWrite, &sa, 0) || !CreatePipe(&errRead, &errWrite, &sa, 0) ||
         !CreatePipe(&inRead, &inWrite, &sa, 0)) {
-        if (error) *error = "CreatePipe a échoué";
+        if (error) *error = i18n::tr("CreatePipe a échoué", "CreatePipe failed");
         return false;
     }
     // Les extrémités côté parent ne doivent pas être héritées.
@@ -90,7 +91,7 @@ bool ChildProcess::start(const std::wstring& commandLine, const std::wstring& cw
         CloseHandle(outRead);
         CloseHandle(errRead);
         CloseHandle(inWrite);
-        if (error) *error = "Impossible de lancer la commande (erreur Windows " + std::to_string(code) + ")";
+        if (error) *error = i18n::tr("Impossible de lancer la commande (erreur Windows ", "Could not start the command (Windows error ") + std::to_string(code) + ")";
         return false;
     }
     AssignProcessToJobObject(job_, pi.hProcess);

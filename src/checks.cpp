@@ -5,6 +5,7 @@
 #include <thread>
 
 #include "process.hpp"
+#include "i18n.hpp"
 #include "util.hpp"
 
 namespace checks {
@@ -36,7 +37,7 @@ static std::string planLabel(const std::string& plan) {
     if (p == "pro") return "Pro";
     if (p == "max") return "Max";
     if (p == "plus") return "Plus";
-    if (p == "free") return "Gratuit";
+    if (p == "free") return i18n::tr("Gratuit", "Free");
     if (p == "team") return "Team";
     if (p == "business") return "Business";
     if (p == "enterprise") return "Enterprise";
@@ -138,7 +139,8 @@ json::Value runAll() {
     // 1. Node.js (requis pour installer et exécuter Codex via npm).
     if (t.node.empty() || t.npm.empty()) {
         items.push(item("node", "Node.js", t.codex.empty() ? "error" : "warn",
-                        "Node.js et npm sont nécessaires pour installer Codex", "install", "Installer Node.js"));
+                        i18n::tr("Node.js et npm sont nécessaires pour installer Codex", "Node.js and npm are needed to install Codex"),
+                        "install", i18n::tr("Installer Node.js", "Install Node.js")));
         if (t.codex.empty()) ready = false;
     } else {
         items.push(item("node", "Node.js", "ok", firstLine(nodeV.out)));
@@ -147,12 +149,14 @@ json::Value runAll() {
     // 2. Claude Code installé.
     if (t.claude.empty()) {
         ready = false;
-        items.push(item("claude", "Claude Code", "error", "Non installé", "install", "Installer Claude Code"));
-        items.push(item("claude_auth", "Compte Claude", "error", "Installez d'abord Claude Code"));
+        items.push(item("claude", "Claude Code", "error", i18n::tr("Non installé", "Not installed"), "install",
+                        i18n::tr("Installer Claude Code", "Install Claude Code")));
+        items.push(item("claude_auth", i18n::tr("Compte Claude", "Claude account"), "error",
+                        i18n::tr("Installez d'abord Claude Code", "Install Claude Code first")));
     } else {
         std::string v = firstLine(claudeV.out);
         items.push(item("claude", "Claude Code", claudeV.exitCode == 0 && !v.empty() ? "ok" : "warn",
-                        v.empty() ? "Installé, version illisible" : v));
+                        v.empty() ? std::string(i18n::tr("Installé, version illisible", "Installed, unreadable version")) : v));
 
         // 3. Compte Claude + forfait.
         json::Value st;
@@ -164,20 +168,23 @@ json::Value runAll() {
         claudeInfo.set("plan", plan).set("email", parsed ? st["email"].asString() : "");
         if (!loggedIn) {
             ready = false;
-            items.push(item("claude_auth", "Compte Claude", "error", "Non connecté", "login", "Se connecter"));
+            items.push(item("claude_auth", i18n::tr("Compte Claude", "Claude account"), "error", i18n::tr("Non connecté", "Not signed in"),
+                            "login", i18n::tr("Se connecter", "Sign in")));
         } else if (method != "claude.ai") {
             ready = false;
-            items.push(item("claude_auth", "Compte Claude", "error",
-                            "Connecté par clé API (" + method + ") : Clodex exige un abonnement Claude Pro ou Max",
-                            "login", "Se connecter avec claude.ai"));
+            items.push(item("claude_auth", i18n::tr("Compte Claude", "Claude account"), "error",
+                            i18n::tr("Connecté par clé API (" + method + ") : Clodex exige un abonnement Claude Pro ou Max",
+                                     "Signed in with an API key (" + method + "): Clodex needs a Claude Pro or Max plan"),
+                            "login", i18n::tr("Se connecter avec claude.ai", "Sign in with claude.ai")));
         } else if (!claudePlanOk(plan)) {
             ready = false;
-            items.push(item("claude_auth", "Compte Claude", "error",
-                            "Forfait " + planLabel(plan) + " : Claude Pro ou supérieur requis", "login",
-                            "Changer de compte"));
+            items.push(item("claude_auth", i18n::tr("Compte Claude", "Claude account"), "error",
+                            i18n::tr("Forfait " + planLabel(plan) + " : Claude Pro ou supérieur requis",
+                                     planLabel(plan) + " plan: Claude Pro or higher required"),
+                            "login", i18n::tr("Changer de compte", "Switch account")));
         } else {
             std::string email = st["email"].asString();
-            items.push(item("claude_auth", "Compte Claude", "ok",
+            items.push(item("claude_auth", i18n::tr("Compte Claude", "Claude account"), "ok",
                             "Claude " + planLabel(plan) + (email.empty() ? "" : " · " + email)));
         }
     }
@@ -185,12 +192,14 @@ json::Value runAll() {
     // 4. Codex installé.
     if (t.codex.empty()) {
         ready = false;
-        items.push(item("codex", "Codex CLI", "error", "Non installé", "install", "Installer Codex"));
-        items.push(item("codex_auth", "Compte ChatGPT", "error", "Installez d'abord Codex"));
+        items.push(item("codex", "Codex CLI", "error", i18n::tr("Non installé", "Not installed"), "install",
+                        i18n::tr("Installer Codex", "Install Codex")));
+        items.push(item("codex_auth", i18n::tr("Compte ChatGPT", "ChatGPT account"), "error",
+                        i18n::tr("Installez d'abord Codex", "Install Codex first")));
     } else {
         std::string v = firstLine(codexV.out);
         items.push(item("codex", "Codex CLI", codexV.exitCode == 0 && !v.empty() ? "ok" : "warn",
-                        v.empty() ? "Installé, version illisible" : v));
+                        v.empty() ? std::string(i18n::tr("Installé, version illisible", "Installed, unreadable version")) : v));
 
         // 5. Compte ChatGPT + forfait.
         std::string status = util::toLower(codexAuth.out + "\n" + codexAuth.err);
@@ -200,22 +209,26 @@ json::Value runAll() {
         codexInfo.set("plan", plan);
         if (apiKey) {
             ready = false;
-            items.push(item("codex_auth", "Compte ChatGPT", "error",
-                            "Connecté par clé API : Clodex exige un abonnement ChatGPT Plus ou supérieur", "login",
-                            "Se connecter avec ChatGPT"));
+            items.push(item("codex_auth", i18n::tr("Compte ChatGPT", "ChatGPT account"), "error",
+                            i18n::tr("Connecté par clé API : Clodex exige un abonnement ChatGPT Plus ou supérieur",
+                                     "Signed in with an API key: Clodex needs a ChatGPT Plus plan or higher"),
+                            "login", i18n::tr("Se connecter avec ChatGPT", "Sign in with ChatGPT")));
         } else if (!chatgpt) {
             ready = false;
-            items.push(item("codex_auth", "Compte ChatGPT", "error", "Non connecté", "login", "Se connecter"));
+            items.push(item("codex_auth", i18n::tr("Compte ChatGPT", "ChatGPT account"), "error", i18n::tr("Non connecté", "Not signed in"),
+                            "login", i18n::tr("Se connecter", "Sign in")));
         } else if (plan.empty()) {
-            items.push(item("codex_auth", "Compte ChatGPT", "warn",
-                            "Connecté avec ChatGPT, forfait non vérifiable. Plus ou supérieur requis."));
+            items.push(item("codex_auth", i18n::tr("Compte ChatGPT", "ChatGPT account"), "warn",
+                            i18n::tr("Connecté avec ChatGPT, forfait non vérifiable. Plus ou supérieur requis.",
+                                     "Signed in with ChatGPT, plan could not be checked. Plus or higher required.")));
         } else if (!codexPlanOk(plan)) {
             ready = false;
-            items.push(item("codex_auth", "Compte ChatGPT", "error",
-                            "Forfait " + planLabel(plan) + " : ChatGPT Plus ou supérieur requis", "login",
-                            "Changer de compte"));
+            items.push(item("codex_auth", i18n::tr("Compte ChatGPT", "ChatGPT account"), "error",
+                            i18n::tr("Forfait " + planLabel(plan) + " : ChatGPT Plus ou supérieur requis",
+                                     planLabel(plan) + " plan: ChatGPT Plus or higher required"),
+                            "login", i18n::tr("Changer de compte", "Switch account")));
         } else {
-            items.push(item("codex_auth", "Compte ChatGPT", "ok", "ChatGPT " + planLabel(plan)));
+            items.push(item("codex_auth", i18n::tr("Compte ChatGPT", "ChatGPT account"), "ok", "ChatGPT " + planLabel(plan)));
         }
     }
 
@@ -241,7 +254,7 @@ static bool runLogged(const std::string& id, const std::wstring& exe, const std:
         return false;
     }
     DWORD code = p.wait();
-    log(code == 0 ? "Terminé." : "Échec (code " + std::to_string(code) + ").");
+    log(code == 0 ? std::string(i18n::tr("Terminé.", "Done.")) : i18n::tr("Échec (code ", "Failed (code ") + std::to_string(code) + ").");
     return code == 0;
 }
 
@@ -249,15 +262,20 @@ static bool runLogged(const std::string& id, const std::wstring& exe, const std:
 static bool runInteractive(const std::string& id, const std::wstring& exe, const std::vector<std::wstring>& args,
                            const std::wstring& title, const Emit& emit) {
     json::Value m = json::Value::object();
-    m.set("type", "fixLog").set("id", id).set("line", "Connexion : validez-la dans la page qui s'ouvre dans votre "
-                                                      "navigateur. La fenêtre se fermera toute seule.");
+    m.set("type", "fixLog").set("id", id).set("line", i18n::tr("Connexion : validez-la dans la page qui s'ouvre dans votre "
+                                                               "navigateur. La fenêtre se fermera toute seule.",
+                                                               "Sign-in: confirm it on the page that opens in your browser. "
+                                                               "This window will close by itself."));
     emit(m);
     // La console se ferme seule si la connexion réussit ; en cas d'échec elle
     // reste ouverte (pause) pour que l'erreur reste lisible.
     // cmd.exe exécute directement .exe comme .cmd : pas de second cmd imbriqué.
     std::wstring inner = L"\"" + exe + L"\"";
     for (auto& a : args) inner += L" " + util::quoteArg(a);
-    std::wstring cmd = L"cmd.exe /d /s /c \"" + inner + L" || (echo. & echo La connexion a echoue. Appuyez sur une touche pour fermer. & pause >nul)\"";
+    std::wstring cmd = L"cmd.exe /d /s /c \"" + inner + L" || (echo. & echo " +
+                       std::wstring(i18n::tr(L"La connexion a echoue. Appuyez sur une touche pour fermer.",
+                                              L"Sign-in failed. Press any key to close.")) +
+                       L" & pause >nul)\"";
     HANDLE h = launchInConsole(cmd, title);
     if (!h) return false;
     WaitForSingleObject(h, INFINITE);
@@ -294,17 +312,17 @@ bool fix(const std::string& id, const Emit& emit) {
     } else if (id == "codex") {
         if (t.npm.empty()) {
             json::Value m = json::Value::object();
-            m.set("type", "fixLog").set("id", id).set("line", "npm est introuvable : installez d'abord Node.js.");
+            m.set("type", "fixLog").set("id", id).set("line", i18n::tr("npm est introuvable : installez d'abord Node.js.", "npm not found: install Node.js first."));
             emit(m);
             return false;
         }
         ok = runLogged(id, t.npm, {L"install", L"-g", L"@openai/codex"}, emit);
     } else if (id == "claude_auth") {
         if (t.claude.empty()) return false;
-        ok = runInteractive(id, t.claude, {L"auth", L"login"}, L"Clodex - Connexion Claude", emit);
+        ok = runInteractive(id, t.claude, {L"auth", L"login"}, i18n::tr(L"Clodex - Connexion Claude", L"Clodex - Claude sign-in"), emit);
     } else if (id == "codex_auth") {
         if (t.codex.empty()) return false;
-        ok = runInteractive(id, t.codex, {L"login"}, L"Clodex - Connexion ChatGPT", emit);
+        ok = runInteractive(id, t.codex, {L"login"}, i18n::tr(L"Clodex - Connexion ChatGPT", L"Clodex - ChatGPT sign-in"), emit);
     }
     util::refreshPath();
     return ok;
@@ -319,18 +337,18 @@ json::Value models() {
         m.set("id", id).set("label", label).set("hint", hint);
         arr.push(m);
     };
-    add(claude, "", "Par défaut", "Modèle par défaut de votre compte");
-    add(claude, "opus", "Opus 5.5", "Très capable, pour les tâches complexes");
-    add(claude, "sonnet", "Sonnet 5.5", "Équilibré, rapide et capable");
-    add(claude, "fable", "Fable 5.2", "Le plus capable (peut nécessiter des crédits d'utilisation)");
-    add(claude, "haiku", "Haiku 5.5", "Le plus rapide");
+    add(claude, "", i18n::tr("Par défaut", "Default"), i18n::tr("Modèle par défaut de votre compte", "Your account's default model"));
+    add(claude, "opus", "Opus 5.5", i18n::tr("Très capable, pour les tâches complexes", "Very capable, for complex tasks"));
+    add(claude, "sonnet", "Sonnet 5.5", i18n::tr("Équilibré, rapide et capable", "Balanced, fast and capable"));
+    add(claude, "fable", "Fable 5.2", i18n::tr("Le plus capable (peut nécessiter des crédits d'utilisation)", "Most capable (may require usage credits)"));
+    add(claude, "haiku", "Haiku 5.5", i18n::tr("Le plus rapide", "Fastest"));
     out.set("claude", claude);
     json::Value claudeEfforts = json::Value::array();
     for (auto e : {"low", "medium", "high", "xhigh", "max"}) claudeEfforts.push(e);
     out.set("claudeEfforts", claudeEfforts);
 
     json::Value codex = json::Value::array();
-    add(codex, "", "Par défaut", "Modèle configuré dans Codex");
+    add(codex, "", i18n::tr("Par défaut", "Default"), i18n::tr("Modèle configuré dans Codex", "Model set in Codex"));
     json::Value codexEfforts = json::Value::array();
     Tools t = locate();
     if (!t.codex.empty()) {

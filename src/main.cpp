@@ -17,6 +17,7 @@
 #include <vector>
 
 #include "WebView2.h"
+#include "WebView2EnvironmentOptions.h"
 #include "checks.hpp"
 #include "json.hpp"
 #include "orchestrator.hpp"
@@ -24,6 +25,7 @@
 #include "voice.hpp"
 #include "resource.h"
 #include "store.hpp"
+#include "i18n.hpp"
 #include "util.hpp"
 
 using Microsoft::WRL::Callback;
@@ -190,7 +192,7 @@ void pickFiles() {
     DWORD opts = 0;
     dlg->GetOptions(&opts);
     dlg->SetOptions(opts | FOS_ALLOWMULTISELECT | FOS_FORCEFILESYSTEM | FOS_FILEMUSTEXIST);
-    dlg->SetTitle(L"Joindre des fichiers");
+    dlg->SetTitle(i18n::tr(L"Joindre des fichiers", L"Attach files"));
     std::string ws = g_store->defaults()["workspace"].asString();
     if (!ws.empty()) {
         ComPtr<IShellItem> start;
@@ -222,7 +224,7 @@ void pickFolder(const std::string& current) {
     DWORD opts = 0;
     dlg->GetOptions(&opts);
     dlg->SetOptions(opts | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST);
-    dlg->SetTitle(L"Dossier du projet");
+    dlg->SetTitle(i18n::tr(L"Dossier du projet", L"Project folder"));
     if (!current.empty()) {
         ComPtr<IShellItem> start;
         if (SUCCEEDED(SHCreateItemFromParsingName(util::widen(current).c_str(), nullptr, IID_PPV_ARGS(&start))))
@@ -248,7 +250,7 @@ void handleMessage(const json::Value& msg) {
         for (auto& p : g_pending) g_webview->PostWebMessageAsJson(p.c_str());
         g_pending.clear();
         json::Value boot = json::Value::object();
-        boot.set("type", "boot").set("defaults", g_store->defaults());
+        boot.set("type", "boot").set("defaults", g_store->defaults()).set("lang", i18n::code());
         boot.set("dataDir", util::narrow(util::appDataDir()));
         emit(boot);
         sendConversations();
@@ -320,7 +322,7 @@ void handleMessage(const json::Value& msg) {
         }
         if (!g_orch->start(id, text)) {
             json::Value v = json::Value::object();
-            v.set("type", "toast").set("tone", "warn").set("text", "Les agents travaillent déjà sur cette conversation.");
+            v.set("type", "toast").set("tone", "warn").set("text", i18n::tr("Les agents travaillent déjà sur cette conversation.", "The agents are already working on this conversation."));
             emit(v);
         }
     } else if (type == "stop") {
@@ -419,14 +421,18 @@ void initWebView() {
         CoTaskMemFree(local);
         dataDir += L"\\Clodex\\WebView2";
     }
+    auto options = Microsoft::WRL::Make<CoreWebView2EnvironmentOptions>();
+    options->put_Language(i18n::en() ? L"en-US" : L"fr-FR");
     HRESULT hr = CreateCoreWebView2EnvironmentWithOptions(
-        nullptr, dataDir.c_str(), nullptr,
+        nullptr, dataDir.c_str(), options.Get(),
         Callback<ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler>(
             [](HRESULT result, ICoreWebView2Environment* env) -> HRESULT {
                 if (FAILED(result) || !env) {
                     MessageBoxW(g_hwnd,
-                                L"Le composant Microsoft Edge WebView2 est introuvable.\n"
-                                L"Installez-le depuis https://developer.microsoft.com/microsoft-edge/webview2/",
+                                i18n::tr(L"Le composant Microsoft Edge WebView2 est introuvable.\n"
+                                         L"Installez-le depuis https://developer.microsoft.com/microsoft-edge/webview2/",
+                                         L"The Microsoft Edge WebView2 component was not found.\n"
+                                         L"Install it from https://developer.microsoft.com/microsoft-edge/webview2/"),
                                 L"Clodex", MB_ICONERROR);
                     PostQuitMessage(1);
                     return S_OK;
@@ -519,7 +525,7 @@ void initWebView() {
             })
             .Get());
     if (FAILED(hr)) {
-        MessageBoxW(g_hwnd, L"Impossible d'initialiser WebView2.", L"Clodex", MB_ICONERROR);
+        MessageBoxW(g_hwnd, i18n::tr(L"Impossible d'initialiser WebView2.", L"Could not start WebView2."), L"Clodex", MB_ICONERROR);
         PostQuitMessage(1);
     }
 }
@@ -551,7 +557,9 @@ LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     }
     case WM_CLOSE:
         if (g_orch && g_orch->runningList().size() > 0) {
-            if (MessageBoxW(hwnd, L"Des agents sont en train de travailler. Les arrêter et quitter ?", L"Clodex",
+            if (MessageBoxW(hwnd, i18n::tr(L"Des agents sont en train de travailler. Les arrêter et quitter ?",
+                                     L"Agents are still working. Stop them and quit?"),
+                            L"Clodex",
                             MB_ICONQUESTION | MB_YESNO) != IDYES)
                 return 0;
         }

@@ -15,6 +15,8 @@ L'installeur n'est pas signé : au premier lancement, Windows SmartScreen peut a
 
 Clodex est gratuit et open source. Il utilise **vos propres abonnements** Claude et ChatGPT : il pilote les outils officiels `claude` et `codex` installés sur votre machine, sans jamais lire ni transmettre vos jetons.
 
+L'application et l'installeur s'affichent dans la langue de Windows : en français si Windows est en français, en anglais sinon (*The app and the installer follow the Windows display language: French or English.*)
+
 ## Prérequis
 
 | Élément | Exigence |
@@ -123,6 +125,7 @@ src/store.*           conversations et réglages persistés
 src/voice.*           dictée : capture micro, découpage aux pauses, whisper.cpp
 src/usage.*           limites d'abonnement, contexte, commandes « / »
 src/json.hpp          parseur/sérialiseur JSON autonome
+src/i18n.hpp          langue de l'interface (celle de Windows : français ou anglais)
 ui/                   interface (HTML/CSS/JS sans dépendance)
 third_party/webview2  en-têtes et chargeur statique du SDK WebView2 (Microsoft, licence BSD)
 third_party/whisper.cpp  reconnaissance vocale (ggml-org, licence MIT), v1.9.6

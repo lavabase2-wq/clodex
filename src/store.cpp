@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <vector>
 
+#include "i18n.hpp"
 #include "util.hpp"
 
 json::Value Store::sanitizeSettings(const json::Value& in) {
@@ -47,7 +48,7 @@ void Store::load() {
                     json::Value& msg = c.at("messages").at(i);
                     if (msg["streaming"].asBool()) {
                         msg.set("streaming", false);
-                        if (!msg.has("error")) msg.set("error", "Interrompu (application fermée).");
+                        if (!msg.has("error")) msg.set("error", i18n::tr("Interrompu (application fermée).", "Interrupted (app closed)."));
                     }
                 }
             }
@@ -84,7 +85,7 @@ std::string Store::create(const json::Value& settings) {
     std::string id = util::newId();
     json::Value c = json::Value::object();
     int64_t now = util::nowMs();
-    c.set("id", id).set("title", "Nouvelle conversation").set("created", now).set("updated", now);
+    c.set("id", id).set("title", i18n::tr("Nouvelle conversation", "New conversation")).set("created", now).set("updated", now);
     c.set("settings", sanitizeSettings(settings));
     c.set("sessions", json::Value::object());
     c.set("messages", json::Value::array());

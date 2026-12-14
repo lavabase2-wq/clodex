@@ -39,8 +39,12 @@ private:
     AgentResult turn(const std::string& convId, const json::Value& settings, AgentKind kind, const std::string& role,
                      const std::string& phase, int round, const std::string& prompt, CancelToken& cancel);
 
-    std::string addSystemMessage(const std::string& convId, const std::string& text, const std::string& tone);
-    void setPhase(const std::string& convId, const std::string& phase, const std::string& label);
+    // kind : nature du message (approved, limit, stopped, noWorkspace, compact) pour que l'interface
+    // propose les bonnes actions dans sa langue, sans relire le texte.
+    std::string addSystemMessage(const std::string& convId, const std::string& text, const std::string& tone,
+                                 const std::string& kind = "");
+    void setPhase(const std::string& convId, const std::string& phase, const std::string& label, int round = 0,
+                  const std::string& agent = "");
 
     Store& store_;
     Emit emit_;

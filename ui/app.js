@@ -16,6 +16,67 @@ const icon = (name, cls = '') => `<svg class="icon ${cls}" aria-hidden="true"><u
 // Vrais logos : Claude, et OpenAI pour Codex.
 const brand = (agent, cls = '') => `<svg class="alogo alogo-${agent} ${cls}" aria-hidden="true"><use href="#i-logo-${agent === 'codex' ? 'openai' : 'claude'}"/></svg>`;
 const AGENTS = { claude: 'Claude', codex: 'Codex' };
+
+// ------------------------------------------------------------------ langue
+// Celle de Windows : le moteur la donne à WebView2 (navigator.language). Aperçu : ?lang=fr|en.
+const LANG = (new URLSearchParams(location.search).get('lang') || navigator.language || 'fr').toLowerCase().startsWith('fr') ? 'fr' : 'en';
+const EN = LANG === 'en';
+const L = (fr, en) => (EN ? en : fr);
+const LOCALE = EN ? (/^en/i.test(navigator.language) ? navigator.language : 'en-US') : 'fr-FR';
+document.documentElement.lang = LANG;
+// Noms d'outils envoyés par le moteur (identifiants stables, en français) et leur libellé anglais.
+const TOOL_EN = {
+  Commande: 'Command', Lecture: 'Read', 'Création': 'Create', Modification: 'Edit', Recherche: 'Search',
+  Fichiers: 'Files', 'Page web': 'Web page', 'Recherche web': 'Web search', 'Tâches': 'Tasks', 'Sous-agent': 'Subagent', Outil: 'Tool',
+};
+const toolName = (n) => (EN && TOOL_EN[n]) || n;
+const STATIC_EN = {
+  'Aide et raccourcis': 'Help and shortcuts', 'Aide et raccourcis (F1)': 'Help and shortcuts (F1)',
+  'Masquer la barre latérale': 'Hide sidebar', 'Masquer la barre latérale (Ctrl+B)': 'Hide sidebar (Ctrl+B)',
+  'Nouvelle conversation': 'New conversation', 'Rechercher': 'Search', 'Rechercher une conversation': 'Search conversations',
+  'Historique': 'History', 'État de Claude et de Codex : ouvrir la vérification': 'Claude and Codex status: open the setup check',
+  "Revérifier l'installation et les abonnements": 'Check the installation and plans again',
+  'Afficher les conversations': 'Show conversations', 'Afficher la barre latérale (Ctrl+B)': 'Show sidebar (Ctrl+B)',
+  'Renommer : double-clic ou F2': 'Rename: double-click or F2', 'Choisir un dossier': 'Choose a folder',
+  'Revue': 'Review', 'Sur quoi travaille-t-on ?': 'What are we working on?', 'Exemples de tâches': 'Example tasks',
+  'Ajouter les tests manquants': 'Add the missing tests', 'Corriger les tests qui échouent': 'Fix the failing tests', 'Expliquer le projet': 'Explain the project',
+  "Ajoute des tests unitaires pour le code qui n'en a pas encore": 'Add unit tests for the code that has none yet',
+  'Lance les tests, trouve pourquoi ils échouent et corrige les bugs': 'Run the tests, find out why they fail and fix the bugs',
+  "Explique l'architecture du projet et ses points faibles": "Explain the project's architecture and its weak spots",
+  'Configuration incomplète': 'Setup incomplete', 'Corriger': 'Fix', 'Commandes': 'Commands',
+  '↑↓ choisir · ←→ agent · Entrée': '↑↓ choose · ←→ agent · Enter',
+  'Ajouter des fichiers ou choisir le dossier': 'Add files or choose the folder', 'Ajouter': 'Add',
+  'Décrivez une tâche ou posez une question.': 'Describe a task or ask a question.', 'Message aux agents': 'Message to the agents',
+  'Dicter': 'Dictate', 'Envoyer': 'Send', 'Arrêter les agents': 'Stop the agents', 'Arrêter les agents (Échap)': 'Stop the agents (Esc)',
+  'Rôles et revue': 'Roles and review', 'Qui fait quoi ?': 'Who does what?', 'Architecte': 'Architect', 'Planifie et relit': 'Plans and reviews',
+  'Inverser les rôles': 'Swap roles', 'Développeur': 'Developer', 'Écrit le code et lance les tests': 'Writes the code and runs the tests',
+  'Cycles de revue maximum': 'Maximum review cycles', 'Un cycle de moins': 'One cycle fewer', 'Un cycle de plus': 'One cycle more',
+  'Préparation de Clodex': 'Getting Clodex ready', 'Vérification de Claude Code, de Codex et de vos abonnements…': 'Checking Claude Code, Codex and your plans…',
+  'Revérifier': 'Check again', 'Tout installer et connecter': 'Install and sign in to everything', 'Continuer': 'Continue',
+  'Joindre des fichiers': 'Attach files', 'Dossier du projet…': 'Project folder…', 'Limites et contexte': 'Limits and context',
+  'Comment Clodex fait travailler les deux agents': 'How Clodex makes the two agents work together',
+  "L'architecte lit le projet et écrit un plan": 'The architect reads the project and writes a plan',
+  'Le développeur écrit le code et lance les tests': 'The developer writes the code and runs the tests',
+  "L'architecte relit. S'il demande des corrections, le développeur corrige, puis nouvelle revue, jusqu'à l'approbation ou la limite de cycles":
+    'The architect reviews. If changes are requested, the developer fixes them, then a new review, until approval or the cycle limit',
+  'Rôles': 'Roles', 'Qui planifie et qui code. Le bouton en haut à droite les inverse et règle le nombre de cycles de revue':
+    'Who plans and who codes. The button at the top right swaps them and sets the number of review cycles',
+  'Le temps de réflexion accordé au modèle : plus il est élevé, plus la réponse est soignée, plus elle est lente et plus elle consomme vos limites':
+    'How long the model may think: the higher it is, the more careful, the slower, and the more of your limits it uses',
+  'Limites': 'Limits', 'La part de votre abonnement utilisée sur la session de 5 h. Cliquez sur les pourcentages pour la semaine et le contexte':
+    'The share of your plan used in the 5-hour session. Click the percentages for the week and the context',
+  'Tapez / dans la saisie pour les commandes de Claude et de Codex': 'Type / in the message box for Claude and Codex commands',
+  'Barre latérale': 'Sidebar', 'Échap': 'Esc', 'Renommer': 'Rename', 'Annuler une suppression': 'Undo a deletion', 'Cette aide': 'This help', 'Fermer': 'Close',
+};
+// Les textes de index.html sont en français : en anglais, chaque texte connu est remplacé au démarrage.
+if (EN) {
+  const tr = (s) => { const k = s.trim(); return STATIC_EN[k] ? s.replace(k, STATIC_EN[k]) : s; };
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n; (n = walk.nextNode());) if (n.nodeValue.trim()) n.nodeValue = tr(n.nodeValue);
+  for (const e of document.querySelectorAll('[aria-label], [data-tip], [placeholder], [title], [data-example]')) {
+    for (const a of ['aria-label', 'data-tip', 'placeholder', 'title', 'data-example']) if (e.hasAttribute(a)) e.setAttribute(a, tr(e.getAttribute(a)));
+  }
+}
 const other = (a) => (a === 'claude' ? 'codex' : 'claude');
 
 // ------------------------------------------------------------------ état
@@ -64,7 +125,7 @@ function saveSettings(patch) {
   renderPopover();
   renderMeta();
   renderEmpty();
-  if (state.current && state.running.has(state.current.id)) toast('S\'appliquera au prochain message : le travail en cours garde ses réglages');
+  if (state.current && state.running.has(state.current.id)) toast(L('S\'appliquera au prochain message : le travail en cours garde ses réglages', 'Applies to the next message: the current work keeps its settings'));
 }
 
 // ------------------------------------------------------------------ messages du moteur
@@ -104,7 +165,7 @@ function handle(m) {
       break;
     case 'fixDone':
       state.fixing = null;
-      logFix(m.ok ? '✓ Terminé' : '✗ Échec');
+      logFix(m.ok ? L('✓ Terminé', '✓ Done') : L('✗ Échec', '✗ Failed'));
       renderChecks();
       break;
     case 'models':
@@ -153,7 +214,7 @@ function handle(m) {
     case 'phase': {
       const prev = state.phase[m.convId];
       if (!prev || prev.phase !== m.phase || prev.label !== m.label) state.phaseStart[m.convId] = Date.now();
-      state.phase[m.convId] = { phase: m.phase, label: m.label };
+      state.phase[m.convId] = { phase: m.phase, label: m.label, round: m.round || 0, agent: m.agent || '' };
       renderStepper();
       break;
     }
@@ -230,7 +291,7 @@ function handle(m) {
     case 'voiceStatus':
       state.voice.installed = !!(m.status && m.status.installed);
       if (state.voice.installed) state.voice.progress = null;
-      if (m.failed) toast('Le téléchargement du modèle de dictée a échoué. Il sera retenté au prochain lancement.');
+      if (m.failed) toast(L('Le téléchargement du modèle de dictée a échoué. Il sera retenté au prochain lancement.', 'The dictation model download failed. It will be retried at next launch.'));
       renderMic();
       break;
     case 'voiceInstall':
@@ -289,9 +350,9 @@ function markdown(text) {
       const code = [];
       i++;
       while (i < lines.length && !lines[i].trim().startsWith(fence[1])) code.push(lines[i++]);
-      const lang = fence[2] || 'texte';
+      const lang = fence[2] || L('texte', 'text');
       html += `<div class="codeblock"><div class="codeblock-head"><span>${esc(lang)}</span>` +
-        `<button class="icon-btn copy-code" aria-label="Copier le code" title="Copier">${icon('copy')}</button></div>` +
+        `<button class="icon-btn copy-code" aria-label="${L('Copier le code', 'Copy code')}" title="${L('Copier', 'Copy')}">${icon('copy')}</button></div>` +
         `<pre><code>${esc(code.join('\n'))}</code></pre></div>`;
       continue;
     }
@@ -378,31 +439,31 @@ function extractMarker(text) {
 function markerText(mk) {
   if (!mk) return '';
   const v = mk.value.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  if (v.includes('APPROUV') || v.includes('APPROVED')) return 'travail approuvé';
-  if (v.includes('CORRECTION')) return 'corrections demandées';
-  if (v.includes('PLAN')) return 'plan prêt';
+  if (v.includes('APPROUV') || v.includes('APPROVED')) return L('travail approuvé', 'work approved');
+  if (v.includes('CORRECTION')) return L('corrections demandées', 'changes requested');
+  if (v.includes('PLAN')) return L('plan prêt', 'plan ready');
   return '';
 }
 
 function markerBadge(mk) {
   if (!mk) return '';
   const v = mk.value.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  if (v.includes('APPROUV') || v.includes('APPROVED')) return `<span class="badge ok">${icon('check')}Approuvé</span>`;
-  if (v.includes('CORRECTION')) return `<span class="badge warn">${icon('alert')}Corrections demandées</span>`;
-  if (v.includes('PLAN')) return `<span class="badge ok">${icon('check')}Plan prêt</span>`;
-  if (v.includes('REPONDU')) return `<span class="badge">${icon('check')}Répondu</span>`;
+  if (v.includes('APPROUV') || v.includes('APPROVED')) return `<span class="badge ok">${icon('check')}${L('Approuvé', 'Approved')}</span>`;
+  if (v.includes('CORRECTION')) return `<span class="badge warn">${icon('alert')}${L('Corrections demandées', 'Changes requested')}</span>`;
+  if (v.includes('PLAN')) return `<span class="badge ok">${icon('check')}${L('Plan prêt', 'Plan ready')}</span>`;
+  if (v.includes('REPONDU')) return `<span class="badge">${icon('check')}${L('Répondu', 'Answered')}</span>`;
   return '';
 }
 
 // ------------------------------------------------------------------ rendu des messages
-const ROLE_LABEL = { architect: 'Architecte', developer: 'Développeur' };
+const ROLE_LABEL = { architect: L('Architecte', 'Architect'), developer: L('Développeur', 'Developer') };
 function phaseLabel(msg) {
   const r = ROLE_LABEL[msg.role] || '';
   switch (msg.phase) {
     case 'plan': return `${r} · Plan`;
     case 'code': return `${r} · Code`;
-    case 'review': return `${r} · Revue ${msg.round}`;
-    case 'fix': return `${r} · Corrections ${msg.round}`;
+    case 'review': return `${r} · ${L('Revue', 'Review')} ${msg.round}`;
+    case 'fix': return `${r} · ${L('Corrections', 'Fixes')} ${msg.round}`;
     case 'direct': return `${r} · Direct`;
     default: return r;
   }
@@ -481,10 +542,10 @@ function fillAgent(w, msg) {
     const fails = group.filter((t) => t.status === 'error').length;
     const edits = group.filter((t) => t.name === 'Modification' || t.name === 'Création').length;
     let summary = plural(n, 'action', 'actions');
-    if (edits) summary += ` · ${plural(edits, 'modif', 'modifs')}`;
-    if (fails) summary += ` · <span class="tools-fail">${icon('x')}${plural(fails, 'échec', 'échecs')}</span>`;
+    if (edits) summary += ` · ${plural(edits, L('modif', 'edit'), L('modifs', 'edits'))}`;
+    if (fails) summary += ` · <span class="tools-fail">${icon('x')}${plural(fails, L('échec', 'failure'), L('échecs', 'failures'))}</span>`;
     const lastTool = group[n - 1];
-    const live = running ? `<span class="tool-detail">${esc(lastTool.name)} : ${esc(firstLine(lastTool.detail))}</span>` : '';
+    const live = running ? `<span class="tool-detail">${esc(toolName(lastTool.name))}${L(' : ', ': ')}${esc(firstLine(lastTool.detail))}</span>` : '';
     segs.push({ key: 'g:' + key, html:
       `<div class="tools${open ? ' open' : ''}" data-key="${esc(key)}">` +
       `<button class="tools-head" aria-expanded="${open}">${icon('chevron', 'chev')}` +
@@ -516,22 +577,22 @@ function fillAgent(w, msg) {
     `${msg.model ? `<span class="msg-model" data-tip="${esc(msg.model)}">${esc(modelName(msg.from, msg.model))}</span>` : ''}`);
 
   sh.status.hidden = !streaming;
-  const st = state.status[msg.id] || 'Démarrage…';
+  const st = state.status[msg.id] || L('Démarrage…', 'Starting…');
   if (sh.statusText.textContent !== st) sh.statusText.textContent = st;
 
   let tail = '';
   if (msg.error && !streaming) {
     const he = humanError(msg.error, msg.from);
     tail += `<div class="msg-error">${icon('alert')}<div class="err-body"><span>${esc(he.text)}</span>` +
-      (he.raw ? `<details class="err-raw"><summary>Détails</summary><pre>${esc(he.raw)}</pre></details>` : '') +
-      `</div><button type="button" class="btn btn-secondary err-retry">Réessayer</button></div>`;
+      (he.raw ? `<details class="err-raw"><summary>${L('Détails', 'Details')}</summary><pre>${esc(he.raw)}</pre></details>` : '') +
+      `</div><button type="button" class="btn btn-secondary err-retry">${L('Réessayer', 'Retry')}</button></div>`;
   }
   if (!streaming && msg.ended && msg.ts) {
     const dur = fmtDur(msg.ended - msg.ts);
     const out = msg.usage && msg.usage.output_tokens;
-    const tok = out != null ? ` · ${fmtNum(out)} ${out > 1 ? 'jetons générés' : 'jeton généré'}` : '';
+    const tok = out != null ? ` · ${fmtNum(out)} ${out > 1 ? L('jetons générés', 'tokens generated') : L('jeton généré', 'token generated')}` : '';
     tail += `<div class="msg-foot"><span>${dur}${tok}</span>` +
-      `<button class="icon-btn msg-copy" aria-label="Copier la réponse" title="Copier la réponse">${icon('copy')}</button></div>`;
+      `<button class="icon-btn msg-copy" aria-label="${L('Copier la réponse', 'Copy answer')}" title="${L('Copier la réponse', 'Copy answer')}">${icon('copy')}</button></div>`;
   }
   const arrive = w._streamed && !streaming && tail && !sh.tail._html;
   if (streaming) w._streamed = true;
@@ -541,16 +602,16 @@ function fillAgent(w, msg) {
 
 // Erreurs connues en français ; le texte brut reste sous « Détails ».
 function humanError(raw, agent) {
-  const s = String(raw || ''), who = AGENTS[agent] || 'L\'agent';
+  const s = String(raw || ''), who = AGENTS[agent] || L('L\'agent', 'The agent');
   const rules = [
-    [/overload|\b529\b|surcharg/i, `Les serveurs de ${who} sont surchargés. Réessayez dans un instant.`],
-    [/rate.?limit|\b429\b|usage limit|limit reached|quota/i, `Limite d'utilisation de ${who} atteinte. Attendez sa réinitialisation ou changez de modèle.`],
-    [/\b401\b|unauthori[sz]ed|not logged in|authentication|invalid.*(token|credential)/i, `${who} n'est plus connecté. Reconnectez-le depuis la vérification (bas de la barre latérale).`],
-    [/ENOTFOUND|ECONNRESET|ECONNREFUSED|ETIMEDOUT|network error|socket hang up/i, `Connexion à ${who} impossible. Vérifiez votre connexion Internet.`],
-    [/prompt is too long|context.{0,20}(length|window|limit)|maximum context/i, `La conversation dépasse la mémoire de ${who}. Lancez /compact ou ouvrez une nouvelle conversation.`],
+    [/overload|\b529\b|surcharg/i, L(`Les serveurs de ${who} sont surchargés. Réessayez dans un instant.`, `${who}'s servers are overloaded. Try again in a moment.`)],
+    [/rate.?limit|\b429\b|usage limit|limit reached|quota/i, L(`Limite d'utilisation de ${who} atteinte. Attendez sa réinitialisation ou changez de modèle.`, `${who} usage limit reached. Wait for it to reset or switch models.`)],
+    [/\b401\b|unauthori[sz]ed|not logged in|authentication|invalid.*(token|credential)/i, L(`${who} n'est plus connecté. Reconnectez-le depuis la vérification (bas de la barre latérale).`, `${who} is no longer signed in. Sign in again from the setup check (bottom of the sidebar).`)],
+    [/ENOTFOUND|ECONNRESET|ECONNREFUSED|ETIMEDOUT|network error|socket hang up/i, L(`Connexion à ${who} impossible. Vérifiez votre connexion Internet.`, `Could not reach ${who}. Check your Internet connection.`)],
+    [/prompt is too long|context.{0,20}(length|window|limit)|maximum context/i, L(`La conversation dépasse la mémoire de ${who}. Lancez /compact ou ouvrez une nouvelle conversation.`, `The conversation is larger than ${who}'s memory. Run /compact or start a new conversation.`)],
   ];
   for (const [re, text] of rules) if (re.test(s)) return { text, raw: s };
-  return s.length > 180 ? { text: `${who} a rencontré une erreur.`, raw: s } : { text: s, raw: '' };
+  return s.length > 180 ? { text: L(`${who} a rencontré une erreur.`, `${who} ran into an error.`), raw: s } : { text: s, raw: '' };
 }
 const fmtDur = (ms) => {
   const secs = Math.max(1, Math.round(ms / 1000));
@@ -584,26 +645,28 @@ function runFiles(msgId) {
 }
 function systemActions(msg) {
   const t = msg.parts.map((p) => p.text).join('');
-  if (/cycles de revue atteinte/.test(t)) {
-    return `<div class="sys-actions"><button type="button" class="link-btn" data-act="continue">Continuer les corrections</button>` +
-      `<button type="button" class="link-btn" data-act="rounds">Augmenter la limite</button></div>`;
+  // kind : envoyé par le moteur ; le texte n'est relu que pour les anciennes conversations.
+  const kind = msg.kind || (/cycles de revue atteinte/.test(t) ? 'limit' : /^Arrêté à votre demande/.test(t) ? 'stopped' : '');
+  if (kind === 'limit') {
+    return `<div class="sys-actions"><button type="button" class="link-btn" data-act="continue">${L('Continuer les corrections', 'Continue the fixes')}</button>` +
+      `<button type="button" class="link-btn" data-act="rounds">${L('Augmenter la limite', 'Raise the limit')}</button></div>`;
   }
-  if (/^Arrêté à votre demande/.test(t)) return `<div class="sys-actions"><button type="button" class="link-btn" data-act="resume">Reprendre</button></div>`;
+  if (kind === 'stopped') return `<div class="sys-actions"><button type="button" class="link-btn" data-act="resume">${L('Reprendre', 'Resume')}</button></div>`;
   if (msg.tone === 'success') {
     const files = runFiles(msg.id);
     return `<div class="sys-actions">` +
-      (files.length ? `<button type="button" class="link-btn" data-act="files" aria-expanded="false">${plural(files.length, 'fichier modifié', 'fichiers modifiés')}</button>` : '') +
-      `<button type="button" class="link-btn" data-act="open">Ouvrir le dossier</button></div>` +
+      (files.length ? `<button type="button" class="link-btn" data-act="files" aria-expanded="false">${plural(files.length, L('fichier modifié', 'file changed'), L('fichiers modifiés', 'files changed'))}</button>` : '') +
+      `<button type="button" class="link-btn" data-act="open">${L('Ouvrir le dossier', 'Open folder')}</button></div>` +
       (files.length ? `<ul class="run-files" hidden>${files.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : '');
   }
   return '';
 }
 
-const pluralRules = new Intl.PluralRules('fr-FR');
+const pluralRules = new Intl.PluralRules(LOCALE);
 const plural = (n, one, many) => `${fmtNum(n)} ${pluralRules.select(n) === 'one' ? one : many}`;
 
 const firstLine = (s) => String(s || '').split('\n')[0];
-const fmtNum = (n) => Number(n).toLocaleString('fr-FR');
+const fmtNum = (n) => Number(n).toLocaleString(LOCALE);
 
 function toolHtml(t) {
   const open = state.openTools.has(t.id);
@@ -613,7 +676,7 @@ function toolHtml(t) {
   const out = [t.detail && t.detail.includes('\n') ? t.detail : '', t.output || ''].filter(Boolean).join('\n\n');
   return `<div class="tool${open ? ' open' : ''}" data-tool="${esc(t.id)}">` +
     `<button class="tool-row" ${hasOut ? `aria-expanded="${open}"` : 'tabindex="-1"'}>` +
-    `${icon(TOOL_ICON[t.name] || 'bot')}<span class="tool-name">${esc(t.name)}</span>` +
+    `${icon(TOOL_ICON[t.name] || 'bot')}<span class="tool-name">${esc(toolName(t.name))}</span>` +
     `<span class="tool-detail" title="${esc(t.detail)}">${esc(firstLine(t.detail))}</span>` +
     `<span class="tool-state ${t.status}">${st}</span></button>` +
     (hasOut ? `<div class="tool-out-wrap"><div><pre class="tool-out">${esc(out)}</pre></div></div>` : '') + '</div>';
@@ -693,10 +756,10 @@ function renderAll() {
 function dayGroup(ts) {
   const d = new Date(ts), now = new Date();
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  if (ts >= start) return "Aujourd'hui";
-  if (ts >= start - 864e5) return 'Hier';
-  if (ts >= start - 7 * 864e5) return '7 derniers jours';
-  return d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+  if (ts >= start) return L("Aujourd'hui", 'Today');
+  if (ts >= start - 864e5) return L('Hier', 'Yesterday');
+  if (ts >= start - 7 * 864e5) return L('7 derniers jours', 'Previous 7 days');
+  return d.toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' });
 }
 
 function folderName(p) {
@@ -713,13 +776,13 @@ function renderConvList() {
   // Stagger : seulement au tout premier affichage (rare), jamais en filtrant.
   list.classList.toggle('intro', !convListShown && state.convs.length > 0);
   if (state.convs.length) convListShown = true;
-  if (!state.convs.length) { list.appendChild(el('div', 'conv-empty', 'Aucune conversation')); return; }
+  if (!state.convs.length) { list.appendChild(el('div', 'conv-empty', L('Aucune conversation', 'No conversations yet'))); return; }
   const q = $('#convSearch').value.trim().toLowerCase();
   const live = state.convs.filter((c) => !pendingDelete.has(c.id));
   const convs = q ? live.filter((c) => (c.title + ' ' + (c.workspace || '')).toLowerCase().includes(q)) : live;
   if (!convs.length) {
-    const none = el('div', 'conv-empty', `Aucune conversation pour « ${esc($('#convSearch').value.trim())} »`);
-    const clear = el('button', 'link-btn', 'Effacer la recherche');
+    const none = el('div', 'conv-empty', L(`Aucune conversation pour « ${esc($('#convSearch').value.trim())} »`, `No conversations match “${esc($('#convSearch').value.trim())}”`));
+    const clear = el('button', 'link-btn', L('Effacer la recherche', 'Clear search'));
     clear.type = 'button';
     clear.addEventListener('click', () => { $('#convSearch').value = ''; renderConvList(); $('#convSearch').focus(); });
     none.appendChild(document.createElement('br'));
@@ -737,12 +800,12 @@ function renderConvList() {
     // Une ligne = un vrai bouton ; renommer et supprimer sont des boutons voisins (pas imbriqués).
     item.innerHTML =
       `<button type="button" class="conv-open"${active ? ' aria-current="page"' : ''}${c.title.length > 30 ? ` data-tip="${esc(c.title)}"` : ''}>` +
-      (state.running.has(c.id) ? '<span class="conv-running"><span class="sr-only">En cours :</span></span>' : '') +
+      (state.running.has(c.id) ? `<span class="conv-running"><span class="sr-only">${L('En cours :', 'Running:')}</span></span>` : '') +
       `<span class="conv-text"><span class="conv-name">${esc(c.title)}</span>` +
-      `<span class="conv-sub">${esc(folderName(c.workspace) || 'Aucun dossier')}</span></span></button>` +
+      `<span class="conv-sub">${esc(folderName(c.workspace) || L('Aucun dossier', 'No folder'))}</span></span></button>` +
       `<span class="conv-tools">` +
-      `<button type="button" class="icon-btn conv-ren" aria-label="Renommer « ${esc(c.title)} »" data-tip="Renommer">${icon('edit')}</button>` +
-      `<button type="button" class="icon-btn conv-del" aria-label="Supprimer « ${esc(c.title)} »" data-tip="Supprimer">${icon('trash')}</button></span>`;
+      `<button type="button" class="icon-btn conv-ren" aria-label="${L(`Renommer « ${esc(c.title)} »`, `Rename “${esc(c.title)}”`)}" data-tip="${L('Renommer', 'Rename')}">${icon('edit')}</button>` +
+      `<button type="button" class="icon-btn conv-del" aria-label="${L(`Supprimer « ${esc(c.title)} »`, `Delete “${esc(c.title)}”`)}" data-tip="${L('Supprimer', 'Delete')}">${icon('trash')}</button></span>`;
     list.appendChild(item);
   }
   // 10 · Tri animé : une conversation qui remonte en tête glisse jusqu'à sa nouvelle place
@@ -752,10 +815,10 @@ function renderConvList() {
 
 function renderHeader() {
   const s = settings();
-  $('#convTitle').textContent = state.current ? state.current.title : 'Nouvelle conversation';
+  $('#convTitle').textContent = state.current ? state.current.title : L('Nouvelle conversation', 'New conversation');
   const chip = $('#workspaceChip');
-  $('#workspaceLabel').textContent = s.workspace ? folderName(s.workspace) : 'Choisir un dossier';
-  chip.dataset.tip = s.workspace ? `Les agents travaillent dans :\n${s.workspace}\nCliquez pour changer de dossier` : 'Choisir le dossier du projet';
+  $('#workspaceLabel').textContent = s.workspace ? folderName(s.workspace) : L('Choisir un dossier', 'Choose a folder');
+  chip.dataset.tip = s.workspace ? L(`Les agents travaillent dans :\n${s.workspace}\nCliquez pour changer de dossier`, `The agents work in:\n${s.workspace}\nClick to change folder`) : L('Choisir le dossier du projet', 'Choose the project folder');
   chip.classList.toggle('missing', !s.workspace);
   const arch = s.planner, dev = other(arch);
   const modelLabel = (agent) => {
@@ -770,9 +833,11 @@ function renderHeader() {
     return `${brand(agent)}${AGENTS[agent]}<small>${role}${ml ? `<span class="model"> · ${esc(ml)}</span>` : ''}</small>`;
   };
   const a = $('#duoArch'), d = $('#duoDev');
-  $('#duoPill').dataset.tip = `Architecte : ${AGENTS[arch]}${modelLabel(arch) ? ' (' + modelLabel(arch) + ')' : ''}\nDéveloppeur : ${AGENTS[dev]}${modelLabel(dev) ? ' (' + modelLabel(dev) + ')' : ''}\nCliquez pour inverser les rôles ou régler les cycles de revue`;
-  $('#duoPill').setAttribute('aria-label', `Rôles et revue : ${AGENTS[arch]} planifie et relit, ${AGENTS[dev]} écrit le code`);
-  a.className = `duo-seg ${arch}`; a.innerHTML = seg(arch, 'plan et revue');
+  const ml = (x) => (modelLabel(x) ? ' (' + modelLabel(x) + ')' : '');
+  $('#duoPill').dataset.tip = L(`Architecte : ${AGENTS[arch]}${ml(arch)}\nDéveloppeur : ${AGENTS[dev]}${ml(dev)}\nCliquez pour inverser les rôles ou régler les cycles de revue`,
+    `Architect: ${AGENTS[arch]}${ml(arch)}\nDeveloper: ${AGENTS[dev]}${ml(dev)}\nClick to swap roles or set the review cycles`);
+  $('#duoPill').setAttribute('aria-label', L(`Rôles et revue : ${AGENTS[arch]} planifie et relit, ${AGENTS[dev]} écrit le code`, `Roles and review: ${AGENTS[arch]} plans and reviews, ${AGENTS[dev]} writes the code`));
+  a.className = `duo-seg ${arch}`; a.innerHTML = seg(arch, L('plan et revue', 'plan and review'));
   d.className = `duo-seg ${dev}`; d.innerHTML = seg(dev, 'code');
 }
 
@@ -790,9 +855,9 @@ function renderStepper() {
   const cur = order[ph.phase] ?? -1;
   st.querySelector('ol').hidden = cur < 0;
   // La boucle se voit : « Corrections » à la place de « Code », et le numéro de revue sur la limite.
-  const round = /revue (\d+)/i.exec(ph.label || '');
-  st.querySelector('li[data-step="code"] .step-t').textContent = ph.phase === 'fix' ? 'Corrections' : 'Code';
-  st.querySelector('li[data-step="review"] .step-t').textContent = round ? `Revue ${round[1]}/${settings().maxRounds}` : 'Revue';
+  const round = ph.round || +((/(?:revue|review) (\d+)/i.exec(ph.label || '') || [])[1] || 0);
+  st.querySelector('li[data-step="code"] .step-t').textContent = ph.phase === 'fix' ? L('Corrections', 'Fixes') : 'Code';
+  st.querySelector('li[data-step="review"] .step-t').textContent = round ? `${L('Revue', 'Review')} ${round}/${settings().maxRounds}` : L('Revue', 'Review');
   tickElapsed();
   st.querySelectorAll('li').forEach((li, i) => {
     li.classList.toggle('active', i === cur);
@@ -822,13 +887,13 @@ function renderComposer() {
   const running = state.current && state.running.has(state.current.id);
   const stop = $('#stopBtn');
   if (stop.hidden === running) { stop.hidden = !running; if (running) morphIn(stop); }
-  $('#input').placeholder = running ? 'Les agents travaillent… Entrée met votre message en file' : 'Décrivez une tâche ou posez une question.';
+  $('#input').placeholder = running ? L('Les agents travaillent… Entrée met votre message en file', 'The agents are working… Enter queues your message') : L('Décrivez une tâche ou posez une question.', 'Describe a task or ask a question.');
   const ready = envReady();
   const banner = $('#envBanner');
   banner.hidden = ready || state.checking;
   if (!ready && state.checks) {
     const bad = state.checks.items.filter((i) => i.status === 'error').map((i) => i.label);
-    $('#envBannerText').textContent = bad.length ? `À corriger : ${bad.join(', ')}` : 'Configuration incomplète';
+    $('#envBannerText').textContent = bad.length ? L(`À corriger : ${bad.join(', ')}`, `To fix: ${bad.join(', ')}`) : L('Configuration incomplète', 'Setup incomplete');
   }
   updateSendState();
 }
@@ -846,7 +911,7 @@ function renderEnv() {
     const e = $(id);
     if (!item) { e.textContent = '…'; e.className = 'env-val'; return; }
     const ok = item.status === 'ok';
-    e.textContent = ok ? (plan ? cap(plan) : 'OK') : (item.status === 'warn' ? 'À vérifier' : 'Problème');
+    e.textContent = ok ? (plan ? cap(plan) : 'OK') : (item.status === 'warn' ? L('À vérifier', 'Check') : L('Problème', 'Problem'));
     e.className = `env-val ${ok ? 'ok' : 'bad'}`;
   };
   const find = (id) => c && c.items.find((i) => i.id === id);
@@ -882,8 +947,8 @@ function renderChecks() {
   const list = $('#checkList');
   const c = state.checks;
   const placeholders = [
-    { id: 'node', label: 'Node.js' }, { id: 'claude', label: 'Claude Code' }, { id: 'claude_auth', label: 'Compte Claude' },
-    { id: 'codex', label: 'Codex CLI' }, { id: 'codex_auth', label: 'Compte ChatGPT' },
+    { id: 'node', label: 'Node.js' }, { id: 'claude', label: 'Claude Code' }, { id: 'claude_auth', label: L('Compte Claude', 'Claude account') },
+    { id: 'codex', label: 'Codex CLI' }, { id: 'codex_auth', label: L('Compte ChatGPT', 'ChatGPT account') },
   ];
   const items = c ? [...c.items].sort((a, b) => FIX_ORDER.indexOf(a.id) - FIX_ORDER.indexOf(b.id)) : placeholders;
   list.innerHTML = '';
@@ -894,7 +959,7 @@ function renderChecks() {
     const ic = pending ? '<span class="spinner"></span>' : it.status === 'ok' ? icon('check') : it.status === 'warn' ? icon('alert') : icon('x');
     li.innerHTML =
       `<span class="check-icon">${ic}</span>` +
-      `<span><span class="check-label">${CHECK_BRAND[it.id] ? brand(CHECK_BRAND[it.id]) : ''}${esc(it.label)}</span><br><span class="check-detail">${esc(pending ? (state.fixing === it.id ? 'En cours…' : 'Vérification…') : it.detail)}</span></span>` +
+      `<span><span class="check-label">${CHECK_BRAND[it.id] ? brand(CHECK_BRAND[it.id]) : ''}${esc(it.label)}</span><br><span class="check-detail">${esc(pending ? (state.fixing === it.id ? L('En cours…', 'In progress…') : L('Vérification…', 'Checking…')) : it.detail)}</span></span>` +
       (it.fix && !pending && it.status !== 'ok'
         ? `<button class="btn btn-secondary" data-fix="${esc(it.id)}" ${state.fixing ? 'disabled' : ''}>${esc(it.fix.label)}</button>` : '<span></span>');
     list.appendChild(li);
@@ -907,14 +972,14 @@ function renderChecks() {
   $('#recheck').disabled = !!state.fixing || state.checking;
   const cont = $('#checkContinue');
   cont.disabled = !c || !!state.fixing;
-  cont.textContent = ready ? 'Continuer' : 'Plus tard';
+  cont.textContent = ready ? L('Continuer', 'Continue') : L('Plus tard', 'Later');
   cont.className = `btn ${ready ? 'btn-primary' : 'btn-ghost'}`;
-  $('#checkTitle').textContent = ready ? 'Tout est prêt' : auto ? 'Installation en cours' : c ? 'Configuration requise' : 'Préparation de Clodex';
+  $('#checkTitle').textContent = ready ? L('Tout est prêt', 'All set') : auto ? L('Installation en cours', 'Installing') : c ? L('Configuration requise', 'Setup required') : L('Préparation de Clodex', 'Getting Clodex ready');
   $('#checkSubtitle').textContent = ready
-    ? 'Claude Code et Codex sont installés et connectés à vos abonnements'
-    : auto ? `Installation automatique de ce qui manque${state.fixing ? ' : ' + labelFor(state.fixing) : ''}…`
-    : c ? 'Clodex a besoin de Claude Code et de Codex, connectés à un abonnement Claude Pro (ou plus) et ChatGPT Plus (ou plus)'
-      : 'Vérification de Claude Code, de Codex et de vos abonnements…';
+    ? L('Claude Code et Codex sont installés et connectés à vos abonnements', 'Claude Code and Codex are installed and signed in to your plans')
+    : auto ? L(`Installation automatique de ce qui manque${state.fixing ? ' : ' + labelFor(state.fixing) : ''}…`, `Installing what is missing${state.fixing ? ': ' + labelFor(state.fixing) : ''}…`)
+    : c ? L('Clodex a besoin de Claude Code et de Codex, connectés à un abonnement Claude Pro (ou plus) et ChatGPT Plus (ou plus)', 'Clodex needs Claude Code and Codex, signed in to a Claude Pro (or higher) and ChatGPT Plus (or higher) plan')
+      : L('Vérification de Claude Code, de Codex et de vos abonnements…', 'Checking Claude Code, Codex and your plans…');
 }
 
 function logFix(line) {
@@ -1131,15 +1196,15 @@ function submit() {
   let text = input.value.trim();
   if ((!text && !state.attachments.length) || !envReady()) return;
   const busy = !!(state.current && state.running.has(state.current.id));
-  if (busy && state.queued) { toast('Un message attend déjà la fin du travail en cours'); return; }
+  if (busy && state.queued) { toast(L('Un message attend déjà la fin du travail en cours', 'A message is already waiting for the current work to finish')); return; }
   const s = settings();
   if (!s.workspace) {
-    toast('Choisissez d\'abord le dossier du projet');
+    toast(L('Choisissez d\'abord le dossier du projet', 'First choose the project folder'));
     send({ type: 'pickFolder', current: '' });
     return;
   }
   if (state.attachments.length) {
-    text += `${text ? '\n\n' : ''}Fichiers joints :\n${state.attachments.map((p) => `- ${p}`).join('\n')}`;
+    text += `${text ? '\n\n' : ''}${L('Fichiers joints :', 'Attached files:')}\n${state.attachments.map((p) => `- ${p}`).join('\n')}`;
     state.attachments = [];
     renderAttachments();
   }
@@ -1150,8 +1215,8 @@ function submit() {
   updateSendState();
   if (busy) {
     state.queued = { convId: state.current.id, text, settings: s };
-    toast('Message en file : il partira dès que les agents auront fini', {
-      label: 'Annuler', undo: true,
+    toast(L('Message en file : il partira dès que les agents auront fini', 'Message queued: it will be sent when the agents finish'), {
+      label: L('Annuler', 'Undo'), undo: true,
       run: () => { const q = state.queued; state.queued = null; if (q) restoreDraft(q.text); },
     }, 6000);
     return;
@@ -1176,7 +1241,7 @@ function stopRun() {
 // Message de suite envoyé par une action (reprendre, continuer, réessayer).
 function sendFollow(text) {
   if (!state.current) return;
-  if (state.running.has(state.current.id)) { toast('Attendez la fin du travail en cours'); return; }
+  if (state.running.has(state.current.id)) { toast(L('Attendez la fin du travail en cours', 'Wait for the current work to finish')); return; }
   if (!envReady()) { openChecks(); return; }
   send({ type: 'send', convId: state.current.id, text, settings: settings() });
 }
@@ -1212,7 +1277,7 @@ $('#convList').addEventListener('click', (e) => {
   if (!item) return;
   const id = item.dataset.id;
   if (e.target.closest('.conv-del')) {
-    if (state.running.has(id)) { toast('Arrêtez d\'abord les agents de cette conversation'); return; }
+    if (state.running.has(id)) { toast(L('Arrêtez d\'abord les agents de cette conversation', 'First stop the agents in this conversation')); return; }
     deleteWithUndo(item, id);
     return;
   }
@@ -1244,8 +1309,8 @@ function deleteWithUndo(item, id) {
       { transform: 'translateX(-16px)', opacity: 0, height: '0px', minHeight: '0px', paddingTop: '0px', paddingBottom: '0px' },
     ], { duration: 360, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }).finished.then(done);
   }
-  toast(`« ${c ? c.title : 'Conversation'} » supprimée`, {
-    label: 'Annuler', undo: true,
+  toast(L(`« ${c ? c.title : 'Conversation'} » supprimée`, `“${c ? c.title : 'Conversation'}” deleted`), {
+    label: L('Annuler', 'Undo'), undo: true,
     run: () => {
       pendingDelete.delete(id);
       renderConvList();
@@ -1288,12 +1353,12 @@ document.addEventListener('click', (e) => {
 });
 
 $('#threadInner').addEventListener('click', (e) => {
-  if (e.target.closest('.err-retry')) { sendFollow('Reprends là où tu t\'es arrêté : l\'étape précédente a été interrompue par une erreur.'); return; }
+  if (e.target.closest('.err-retry')) { sendFollow(L('Reprends là où tu t\'es arrêté : l\'étape précédente a été interrompue par une erreur.', 'Pick up where you left off: the previous step was interrupted by an error.')); return; }
   const act = e.target.closest('[data-act]');
   if (act) {
     const k = act.dataset.act;
-    if (k === 'continue') sendFollow('Applique les dernières remarques de l\'architecte et termine les corrections.');
-    else if (k === 'resume') sendFollow('Reprends là où tu t\'es arrêté.');
+    if (k === 'continue') sendFollow(L('Applique les dernières remarques de l\'architecte et termine les corrections.', 'Apply the architect\'s latest notes and finish the fixes.'));
+    else if (k === 'resume') sendFollow(L('Reprends là où tu t\'es arrêté.', 'Pick up where you left off.'));
     else if (k === 'rounds') togglePopover(true);
     else if (k === 'open') { const ws = settings().workspace; if (ws) send({ type: 'openPath', path: ws }); }
     else if (k === 'files') {
@@ -1318,7 +1383,7 @@ $('#threadInner').addEventListener('click', (e) => {
       copy.classList.add('done');
       copy.innerHTML = icon('check'); morphIn(copy);
       copy._t = setTimeout(() => { copy.classList.remove('done'); copy.innerHTML = icon('copy'); morphIn(copy); }, 1400);
-    }, () => toast('Copie impossible'));
+    }, () => toast(L('Copie impossible', 'Could not copy')));
     return;
   }
   const head = e.target.closest('.tools-head');
@@ -1475,8 +1540,10 @@ document.addEventListener('keydown', (e) => {
 
 // ------------------------------------------------------------------ modèles (sous la saisie)
 const EFFORTS = {
-  claude: { '': 'Auto', low: 'Bas', medium: 'Moyen', high: 'Élevé', xhigh: 'Très élevé', max: 'Max' },
-  codex: { '': 'Auto', minimal: 'Minimal', low: 'Bas', medium: 'Moyen', high: 'Élevé', xhigh: 'Très élevé' },
+  claude: EN ? { '': 'Auto', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Extra high', max: 'Max' }
+    : { '': 'Auto', low: 'Bas', medium: 'Moyen', high: 'Élevé', xhigh: 'Très élevé', max: 'Max' },
+  codex: EN ? { '': 'Auto', minimal: 'Minimal', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Extra high' }
+    : { '': 'Auto', minimal: 'Minimal', low: 'Bas', medium: 'Moyen', high: 'Élevé', xhigh: 'Très élevé' },
 };
 const AGENT_GLYPH = { claude: brand('claude', 'glyph'), codex: brand('codex', 'glyph') };
 const modelList = (agent) => ((state.models && state.models[agent]) || []).filter((m) => m.id);
@@ -1490,7 +1557,7 @@ function currentModel(agent) {
   const s = settings();
   const id = s[agent + 'Model'] || defaultModelId(agent);
   const m = modelList(agent).find((x) => x.id === id);
-  return m || { id, label: id || 'Par défaut' };
+  return m || { id, label: id || L('Par défaut', 'Default') };
 }
 function effortList(agent) {
   const M = state.models || {};
@@ -1501,7 +1568,7 @@ function effortList(agent) {
   }
   return ['', ...(M.claudeEfforts || ['low', 'medium', 'high', 'xhigh', 'max'])];
 }
-const roleOf = (agent) => (settings().planner === agent ? 'Architecte' : 'Développeur');
+const roleOf = (agent) => (settings().planner === agent ? L('Architecte', 'Architect') : L('Développeur', 'Developer'));
 
 function renderMeta() {
   const s = settings();
@@ -1510,8 +1577,8 @@ function renderMeta() {
     const m = currentModel(agent);
     const eff = EFFORTS[agent][s[agent + 'Effort'] || ''] || s[agent + 'Effort'];
     btn.className = `model-btn ${agent}`;
-    btn.dataset.tip = `${AGENTS[agent]} · ${roleOf(agent)}\nModèle : ${m.label}\nEffort : ${eff}`;
-    btn.setAttribute('aria-label', `${AGENTS[agent]}, ${roleOf(agent).toLowerCase()} : modèle ${m.label}, effort ${eff}`);
+    btn.dataset.tip = L(`${AGENTS[agent]} · ${roleOf(agent)}\nModèle : ${m.label}\nEffort : ${eff}`, `${AGENTS[agent]} · ${roleOf(agent)}\nModel: ${m.label}\nEffort: ${eff}`);
+    btn.setAttribute('aria-label', L(`${AGENTS[agent]}, ${roleOf(agent).toLowerCase()} : modèle ${m.label}, effort ${eff}`, `${AGENTS[agent]}, ${roleOf(agent).toLowerCase()}: model ${m.label}, effort ${eff}`));
     setHtml(btn, `${AGENT_GLYPH[agent]}<span class="mb-name">${esc(m.label)}</span><span class="mb-effort">${esc(eff)}</span>` +
       `<svg class="icon mb-chev" aria-hidden="true"><use href="#i-chevron"/></svg>`);
   }
@@ -1553,24 +1620,24 @@ function renderModelMenu(agent) {
   const models = modelList(agent);
   const eff = s[agent + 'Effort'] || '';
   let h = `<div class="menu-head">${brand(agent)}${AGENTS[agent]} · ${roleOf(agent)}</div>` +
-    `<div class="menu-label">Modèle</div>`;
-  if (!models.length) h += `<div class="menu-empty">Chargement des modèles…</div>`;
+    `<div class="menu-label">${L('Modèle', 'Model')}</div>`;
+  if (!models.length) h += `<div class="menu-empty">${L('Chargement des modèles…', 'Loading models…')}</div>`;
   models.slice(0, 9).forEach((m, i) => {
     const on = m.id === cur;
     h += `<button class="menu-item${on ? ' on' : ''}" role="menuitemradio" aria-checked="${on}" data-model="${esc(m.id)}" title="${esc(m.hint || '')}">` +
       `<span class="mi-label">${esc(m.label)}</span>` +
-      (m.id === def ? `<span class="mi-badge">${icon('info')}Par défaut</span>` : '') +
+      (m.id === def ? `<span class="mi-badge">${icon('info')}${L('Par défaut', 'Default')}</span>` : '') +
       `<span class="mi-right">${on ? icon('check', 'mi-check') : `<kbd>${i + 1}</kbd>`}</span></button>`;
   });
   h += `<div class="menu-sep"></div>` +
     `<button class="menu-item has-sub" role="menuitem" aria-haspopup="menu" data-sub="effort"><span class="mi-label">Effort</span>` +
     `<span class="mi-right">${esc(EFFORTS[agent][eff] || eff)}${icon('chevron', 'mi-chev')}</span></button>`;
   if (models.length > 9) {
-    h += `<button class="menu-item has-sub" role="menuitem" aria-haspopup="menu" data-sub="more"><span class="mi-label">Plus de modèles</span>` +
+    h += `<button class="menu-item has-sub" role="menuitem" aria-haspopup="menu" data-sub="more"><span class="mi-label">${L('Plus de modèles', 'More models')}</span>` +
       `<span class="mi-right">${icon('chevron', 'mi-chev')}</span></button>`;
   }
   h += `<div class="menu-sep"></div>` +
-    `<button class="menu-item" role="menuitem" data-swap="1"><span class="mi-label">Rôle</span>` +
+    `<button class="menu-item" role="menuitem" data-swap="1"><span class="mi-label">${L('Rôle', 'Role')}</span>` +
     `<span class="mi-right">${roleOf(agent)}${icon('swap', 'mi-chev')}</span></button>`;
   $('#modelMenu').innerHTML = h;
 }
@@ -1595,12 +1662,12 @@ function openSubMenu(kind, row) {
   let h = '';
   if (kind === 'effort') {
     const cur = s[agent + 'Effort'] || '';
-    h = `<div class="menu-label">Effort de raisonnement</div>` + effortList(agent).map((e) =>
+    h = `<div class="menu-label">${L('Effort de raisonnement', 'Reasoning effort')}</div>` + effortList(agent).map((e) =>
       `<button class="menu-item${e === cur ? ' on' : ''}" role="menuitemradio" aria-checked="${e === cur}" data-effort="${esc(e)}">` +
       `<span class="mi-label">${esc(EFFORTS[agent][e] || e)}</span><span class="mi-right">${e === cur ? icon('check', 'mi-check') : ''}</span></button>`).join('');
   } else {
     const cur = currentModel(agent).id;
-    h = `<div class="menu-label">Plus de modèles</div>` + modelList(agent).slice(9).map((m) =>
+    h = `<div class="menu-label">${L('Plus de modèles', 'More models')}</div>` + modelList(agent).slice(9).map((m) =>
       `<button class="menu-item${m.id === cur ? ' on' : ''}" role="menuitemradio" data-model="${esc(m.id)}">` +
       `<span class="mi-label">${esc(m.label)}</span><span class="mi-right">${m.id === cur ? icon('check', 'mi-check') : ''}</span></button>`).join('');
   }
@@ -1705,7 +1772,7 @@ function renderAttachments() {
   box.hidden = !state.attachments.length;
   box.innerHTML = state.attachments.map((p, i) =>
     `<span class="attach" title="${esc(p)}">${icon('file')}<span class="attach-name">${esc(folderName(p))}</span>` +
-    `<button type="button" class="attach-del" data-i="${i}" aria-label="Retirer ${esc(folderName(p))}">${icon('x')}</button></span>`).join('');
+    `<button type="button" class="attach-del" data-i="${i}" aria-label="${L('Retirer', 'Remove')} ${esc(folderName(p))}">${icon('x')}</button></span>`).join('');
 }
 $('#attachments').addEventListener('click', (e) => {
   const b = e.target.closest('.attach-del');
@@ -1722,8 +1789,8 @@ function ctxFor(agent) {
   return c && c.window ? { ...c, pct: Math.min(100, Math.round((c.used / c.window) * 100)) } : null;
 }
 function sessionWindow(agent) {
-  const L = state.limits[agent];
-  const w = (L && L.windows) || [];
+  const lim = state.limits[agent];
+  const w = (lim && lim.windows) || [];
   return w.find((x) => x.id === 'session') || w[0] || null;
 }
 function ring(pct, agent) {
@@ -1763,11 +1830,11 @@ function renderUsageBtn() {
   btn._vals = vals;
   const t = ['claude', 'codex'].map((a) => {
     const ctx = ctxFor(a), sw = sessionWindow(a);
-    return `${AGENTS[a]} : ${sw ? `${Math.round(sw.usedPercent)} % de la session (5 h)` : 'limites inconnues'}` +
-      `${ctx ? ` · contexte ${ctx.pct} %` : ''}`;
+    return L(`${AGENTS[a]} : ${sw ? `${Math.round(sw.usedPercent)} % de la session (5 h)` : 'limites inconnues'}${ctx ? ` · contexte ${ctx.pct} %` : ''}`,
+      `${AGENTS[a]}: ${sw ? `${Math.round(sw.usedPercent)}% of the session (5 h)` : 'limits unknown'}${ctx ? ` · context ${ctx.pct}%` : ''}`);
   });
-  btn.dataset.tip = `${t.join('\n')}\nCliquez pour le détail`;
-  btn.setAttribute('aria-label', `Limites d'utilisation. ${t.join('. ')}`);
+  btn.dataset.tip = `${t.join('\n')}\n${L('Cliquez pour le détail', 'Click for details')}`;
+  btn.setAttribute('aria-label', `${L('Limites d\'utilisation.', 'Usage limits.')} ${t.join('. ')}`);
 }
 
 // Heure de réinitialisation : époque (Codex) ou texte « Dec 13, 9:20pm » + fuseau (Claude).
@@ -1794,13 +1861,13 @@ function resetEpoch(w) {
 }
 function fmtReset(w) {
   const t = resetEpoch(w);
-  if (!t) return w.resetsText ? `réinit. ${w.resetsText}` : '';
+  if (!t) return w.resetsText ? `${L('réinit.', 'resets')} ${w.resetsText}` : '';
   const d = new Date(t), now = Date.now();
-  if (t <= now) return 'réinitialisée';
-  const hm = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-  if (t - now < 864e5 && d.getDate() === new Date().getDate()) return `réinit. à ${hm}`;
-  if (t - now < 2 * 864e5) return `réinit. demain ${hm}`;
-  return `réinit. ${d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' })} ${hm}`;
+  if (t <= now) return L('réinitialisée', 'reset');
+  const hm = d.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
+  if (t - now < 864e5 && d.getDate() === new Date().getDate()) return L(`réinit. à ${hm}`, `resets at ${hm}`);
+  if (t - now < 2 * 864e5) return L(`réinit. demain ${hm}`, `resets tomorrow ${hm}`);
+  return `${L('réinit.', 'resets')} ${d.toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric' })} ${hm}`;
 }
 function bar(pct, agent) {
   const v = Math.max(0, Math.min(100, pct));
@@ -1810,17 +1877,17 @@ function renderUsagePop() {
   const pop = $('#usagePop');
   let h = '';
   for (const agent of ['claude', 'codex']) {
-    const L = state.limits[agent] || {};
+    const lim = state.limits[agent] || {};
     const plan = agent === 'claude' ? state.checks && state.checks.claude && state.checks.claude.plan
-      : (L.plan || (state.checks && state.checks.codex && state.checks.codex.plan));
+      : (lim.plan || (state.checks && state.checks.codex && state.checks.codex.plan));
     h += `<section class="usage-sec"><div class="usage-head">${brand(agent)}${AGENTS[agent]}` +
       `${plan ? `<span class="usage-plan">${esc(cap(plan))}</span>` : ''}</div>`;
     const ctx = ctxFor(agent);
-    h += `<div class="usage-row"><span class="ur-label">Contexte</span>` +
-      (ctx ? `${bar(ctx.pct, agent)}<span class="ur-val">${ctx.pct} %</span><span class="ur-sub">${fmtTok(ctx.used)} / ${fmtTok(ctx.window)} jetons</span>`
-        : `<span class="ur-sub wide">Disponible après une première réponse dans cette conversation</span>`) + `</div>`;
-    const ws = L.windows || [];
-    if (!ws.length) h += `<div class="usage-row"><span class="ur-label">Limites</span><span class="ur-sub wide">Lecture en cours…</span></div>`;
+    h += `<div class="usage-row"><span class="ur-label">${L('Contexte', 'Context')}</span>` +
+      (ctx ? `${bar(ctx.pct, agent)}<span class="ur-val">${ctx.pct} %</span><span class="ur-sub">${fmtTok(ctx.used)} / ${fmtTok(ctx.window)} ${L('jetons', 'tokens')}</span>`
+        : `<span class="ur-sub wide">${L('Disponible après une première réponse dans cette conversation', 'Available after a first answer in this conversation')}</span>`) + `</div>`;
+    const ws = lim.windows || [];
+    if (!ws.length) h += `<div class="usage-row"><span class="ur-label">${L('Limites', 'Limits')}</span><span class="ur-sub wide">${L('Lecture en cours…', 'Loading…')}</span></div>`;
     for (const w of ws) {
       const pct = Math.round(w.usedPercent);
       h += `<div class="usage-row"><span class="ur-label">${esc(w.label)}</span>${bar(pct, agent)}` +
@@ -1829,8 +1896,8 @@ function renderUsagePop() {
     h += `</section>`;
   }
   const upd = Math.max(...['claude', 'codex'].map((a) => (state.limits[a] && state.limits[a].updated) || 0));
-  h += `<div class="usage-foot"><span>${upd ? `Mis à jour à ${new Date(upd).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : ''}</span>` +
-    `<button class="link-btn" id="usageRefresh">${icon('refresh')}Actualiser</button></div>`;
+  h += `<div class="usage-foot"><span>${upd ? `${L('Mis à jour à', 'Updated at')} ${new Date(upd).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' })}` : ''}</span>` +
+    `<button class="link-btn" id="usageRefresh">${icon('refresh')}${L('Actualiser', 'Refresh')}</button></div>`;
   pop.innerHTML = h;
 }
 $('#usageBtn').addEventListener('click', (e) => {
@@ -1883,8 +1950,8 @@ function renderSlash() {
     const col = box.closest('.slash-col');
     col.classList.toggle('active', slash.col === agent);
     col.classList.toggle('dim', !!(slash.q && slash.q.agent && slash.q.agent !== agent));
-    if (list == null) { box.innerHTML = `<div class="slash-empty">Chargement…</div>`; continue; }
-    if (!list.length) { box.innerHTML = `<div class="slash-empty">Aucune commande</div>`; continue; }
+    if (list == null) { box.innerHTML = `<div class="slash-empty">${L('Chargement…', 'Loading…')}</div>`; continue; }
+    if (!list.length) { box.innerHTML = `<div class="slash-empty">${L('Aucune commande', 'No commands')}</div>`; continue; }
     box.innerHTML = list.map((c, i) => {
       const on = slash.col === agent && slash.idx === i;
       return `<button type="button" class="slash-item${on ? ' on' : ''}" role="option" id="slash-${agent}-${i}" aria-selected="${on}" tabindex="-1" data-agent="${agent}" data-i="${i}">` +
@@ -1944,26 +2011,26 @@ function renderMic() {
   b.classList.toggle('installing', !v.installed);
   b.setAttribute('aria-pressed', String(v.state === 'listening'));
   b.dataset.tip = !v.installed
-    ? (v.progress != null ? `Installation du modèle de dictée : ${v.progress} %` : 'Installation du modèle de dictée…')
-    : v.state === 'listening' ? 'Arrêter la dictée (Ctrl+M)' : 'Dicter (Ctrl+M)';
+    ? (v.progress != null ? L(`Installation du modèle de dictée : ${v.progress} %`, `Installing the dictation model: ${v.progress}%`) : L('Installation du modèle de dictée…', 'Installing the dictation model…'))
+    : v.state === 'listening' ? L('Arrêter la dictée (Ctrl+M)', 'Stop dictation (Ctrl+M)') : L('Dicter (Ctrl+M)', 'Dictate (Ctrl+M)');
   b.style.setProperty('--progress', v.installed || v.progress == null ? '0' : String(v.progress / 100));
   const line = $('#voiceLine');
   const active = v.state !== 'idle';
   line.hidden = !active;
   if (active) {
-    const what = v.state === 'loading' ? 'Chargement du modèle de dictée…'
-      : v.state === 'finishing' ? 'Fin de la transcription…'
-      : 'Écoute… parlez naturellement, le texte s\'écrit à chaque pause';
-    const pend = v.pending > 0 ? ` · ${plural(v.pending, 'phrase en cours', 'phrases en cours')}` : '';
+    const what = v.state === 'loading' ? L('Chargement du modèle de dictée…', 'Loading the dictation model…')
+      : v.state === 'finishing' ? L('Fin de la transcription…', 'Finishing the transcription…')
+      : L('Écoute… parlez naturellement, le texte s\'écrit à chaque pause', 'Listening… speak naturally, the text appears at each pause');
+    const pend = v.pending > 0 ? ` · ${plural(v.pending, L('phrase en cours', 'sentence pending'), L('phrases en cours', 'sentences pending'))}` : '';
     line.innerHTML = `<span class="voice-dot"></span><span>${esc(what)}${esc(pend)}</span>` +
-      `<button type="button" class="link-btn" id="voiceStopBtn">${v.state === 'listening' ? 'Terminer' : ''}</button>`;
+      `<button type="button" class="link-btn" id="voiceStopBtn">${v.state === 'listening' ? L('Terminer', 'Finish') : ''}</button>`;
   }
   renderOrbStage();
 }
 function toggleVoice() {
   const v = state.voice;
   if (!v.installed) {
-    toast(v.progress != null ? `Le modèle de dictée se télécharge (${v.progress} %)…` : 'Le modèle de dictée s\'installe…');
+    toast(v.progress != null ? L(`Le modèle de dictée se télécharge (${v.progress} %)…`, `The dictation model is downloading (${v.progress}%)…`) : L('Le modèle de dictée s\'installe…', 'The dictation model is installing…'));
     return;
   }
   if (v.state === 'listening') { send({ type: 'voiceStop' }); return; }
@@ -2315,13 +2382,13 @@ function renderEmpty() {
   box.hidden = !empty || state.voice.state !== 'idle';
   if (box.hidden) return;
   const s = settings(), arch = s.planner || 'claude', dev = other(arch);
-  $('#emptyLoop').innerHTML = `<span class="who ${arch}">${brand(arch)}${AGENTS[arch]}</span> planifie et relit, ` +
-    `<span class="who ${dev}">${brand(dev)}${AGENTS[dev]}</span> écrit le code. Ils bouclent jusqu'à l'approbation.`;
+  $('#emptyLoop').innerHTML = `<span class="who ${arch}">${brand(arch)}${AGENTS[arch]}</span>${L(' planifie et relit, ', ' plans and reviews, ')}` +
+    `<span class="who ${dev}">${brand(dev)}${AGENTS[dev]}</span>${L(' écrit le code. Ils bouclent jusqu\'à l\'approbation.', ' writes the code. They loop until it is approved.')}`;
   const f = $('#emptyFolder');
   f.classList.toggle('missing', !s.workspace);
   f.innerHTML = s.workspace
-    ? `${icon('folder')}<span>Les agents travailleront dans <strong data-tip="${esc(s.workspace)}">${esc(folderName(s.workspace))}</strong></span><button type="button" class="link-btn" data-empty="folder">Changer</button>`
-    : `${icon('folder')}<span>Aucun dossier de projet choisi</span><button type="button" class="link-btn" data-empty="folder">Choisir</button>`;
+    ? `${icon('folder')}<span>${L('Les agents travailleront dans', 'The agents will work in')} <strong data-tip="${esc(s.workspace)}">${esc(folderName(s.workspace))}</strong></span><button type="button" class="link-btn" data-empty="folder">${L('Changer', 'Change')}</button>`
+    : `${icon('folder')}<span>${L('Aucun dossier de projet choisi', 'No project folder chosen')}</span><button type="button" class="link-btn" data-empty="folder">${L('Choisir', 'Choose')}</button>`;
 }
 $('#emptyState').addEventListener('click', (e) => {
   if (e.target.closest('[data-empty="folder"]')) { send({ type: 'pickFolder', current: settings().workspace || '' }); return; }

@@ -5,6 +5,7 @@
 #include <set>
 
 #include "checks.hpp"
+#include "i18n.hpp"
 #include "util.hpp"
 
 const char* agentId(AgentKind k) { return k == AgentKind::Claude ? "claude" : "codex"; }
@@ -110,7 +111,7 @@ static AgentResult runClaude(const AgentConfig& cfg, const std::string& sessionI
     AgentResult res;
     res.sessionId = sessionId;
     checks::Tools tools = checks::locate();
-    if (tools.claude.empty()) { res.error = "Claude Code est introuvable."; return res; }
+    if (tools.claude.empty()) { res.error = i18n::tr("Claude Code est introuvable.", "Claude Code was not found."); return res; }
 
     std::mutex m;
     std::string stderrText;
@@ -135,9 +136,9 @@ static AgentResult runClaude(const AgentConfig& cfg, const std::string& sessionI
                 streamMsgId = e["message"]["id"].asString();
             } else if (et == "content_block_start") {
                 std::string bt = e["content_block"]["type"].asString();
-                if (bt == "thinking" || bt == "redacted_thinking") sink.onStatus("Réflexion…");
+                if (bt == "thinking" || bt == "redacted_thinking") sink.onStatus(i18n::tr("Réflexion…", "Thinking…"));
                 else if (bt == "text") sink.onStatus("Rédaction…");
-                else if (bt == "tool_use") sink.onStatus("Prépare : " + claudeToolLabel(e["content_block"]["name"].asString()));
+                else if (bt == "tool_use") sink.onStatus(i18n::tr("Prépare : ", "Preparing: ") + claudeToolLabel(e["content_block"]["name"].asString()));
             } else if (et == "content_block_delta" && e["delta"]["type"].asString() == "text_delta") {
                 std::string t = e["delta"]["text"].asString();
                 if (!t.empty()) {
@@ -163,7 +164,7 @@ static AgentResult runClaude(const AgentConfig& cfg, const std::string& sessionI
                     std::string name = block["name"].asString();
                     sink.onToolStart(block["id"].asString(), claudeToolLabel(name),
                                      claudeToolDetail(name, block["input"], cfg.workspace));
-                    sink.onStatus("Outil : " + claudeToolLabel(name));
+                    sink.onStatus(i18n::tr("Outil : ", "Tool: ") + claudeToolLabel(name));
                 }
             }
         } else if (type == "user") {
@@ -174,7 +175,7 @@ static AgentResult runClaude(const AgentConfig& cfg, const std::string& sessionI
             }
         } else if (type == "rate_limit_event") {
             std::string st = ev["rate_limit_info"]["status"].asString();
-            if (st == "rejected") sink.onStatus("Limite d'utilisation Claude atteinte");
+            if (st == "rejected") sink.onStatus(i18n::tr("Limite d'utilisation Claude atteinte", "Claude usage limit reached"));
         } else if (type == "result") {
             gotResult = true;
             bool isError = ev["is_error"].asBool() || ev["subtype"].asString() != "success";
@@ -187,8 +188,8 @@ static AgentResult runClaude(const AgentConfig& cfg, const std::string& sessionI
             if (isError) {
                 std::string sub = ev["subtype"].asString();
                 res.error = !res.finalText.empty() ? res.finalText
-                            : sub == "error_max_turns" ? "Nombre maximal de tours atteint."
-                                                       : "Claude a signalé une erreur (" + sub + ").";
+                            : sub == "error_max_turns" ? std::string(i18n::tr("Nombre maximal de tours atteint.", "Maximum number of turns reached."))
+                                                       : i18n::tr("Claude a signalé une erreur (", "Claude reported an error (") + sub + ").";
             } else {
                 res.ok = true;
             }
@@ -219,7 +220,7 @@ static AgentResult runClaude(const AgentConfig& cfg, const std::string& sessionI
     if (!gotResult) {
         res.ok = false;
         std::string e = util::trim(stderrText);
-        res.error = e.empty() ? "Claude s'est arrêté sans réponse (code " + std::to_string(code) + ")." : e;
+        res.error = e.empty() ? i18n::tr("Claude s'est arrêté sans réponse (code ", "Claude stopped without answering (code ") + std::to_string(code) + ")." : e;
     }
     if (res.finalText.empty()) res.finalText = lastText;
     return res;
@@ -275,7 +276,7 @@ static AgentResult runCodex(const AgentConfig& cfg, const std::string& sessionId
     AgentResult res;
     res.sessionId = sessionId;
     checks::Tools tools = checks::locate();
-    if (tools.codex.empty()) { res.error = "Codex est introuvable."; return res; }
+    if (tools.codex.empty()) { res.error = i18n::tr("Codex est introuvable.", "Codex was not found."); return res; }
 
     std::mutex m;
     std::string stderrText, lastError, finalAnswer, lastMessage;
@@ -294,12 +295,12 @@ static AgentResult runCodex(const AgentConfig& cfg, const std::string& sessionId
         if (type == "thread.started") {
             res.sessionId = ev["thread_id"].asString();
         } else if (type == "turn.started") {
-            sink.onStatus("Réflexion…");
+            sink.onStatus(i18n::tr("Réflexion…", "Thinking…"));
         } else if (type == "item.started" || type == "item.updated") {
             if (itType == "command_execution" && !startedTools.count(id)) {
                 startedTools.insert(id);
                 sink.onToolStart(id, "Commande", cleanCodexCommand(it["command"].asString()));
-                sink.onStatus("Exécute une commande…");
+                sink.onStatus(i18n::tr("Exécute une commande…", "Running a command…"));
             } else if (itType == "mcp_tool_call" && !startedTools.count(id)) {
                 startedTools.insert(id);
                 sink.onToolStart(id, "Outil", it["server"].asString() + " · " + it["tool"].asString());
@@ -307,9 +308,9 @@ static AgentResult runCodex(const AgentConfig& cfg, const std::string& sessionId
                 startedTools.insert(id);
                 sink.onToolStart(id, "Recherche web", it["query"].asString());
             } else if (itType == "reasoning") {
-                sink.onStatus("Réflexion…");
+                sink.onStatus(i18n::tr("Réflexion…", "Thinking…"));
             } else if (itType == "todo_list") {
-                sink.onStatus("Planifie ses tâches…");
+                sink.onStatus(i18n::tr("Planifie ses tâches…", "Planning its tasks…"));
             }
         } else if (type == "item.completed") {
             if (itType == "agent_message") {
@@ -396,7 +397,7 @@ static AgentResult runCodex(const AgentConfig& cfg, const std::string& sessionId
         res.ok = true;
     } else {
         std::string e = !lastError.empty() ? lastError : util::trim(stderrText);
-        res.error = e.empty() ? "Codex s'est arrêté sans réponse (code " + std::to_string(code) + ")." : e;
+        res.error = e.empty() ? i18n::tr("Codex s'est arrêté sans réponse (code ", "Codex stopped without answering (code ") + std::to_string(code) + ")." : e;
     }
     return res;
 }
