@@ -89,6 +89,14 @@ build.bat
 
 Produit `Clodex.exe`, un seul fichier : l'interface est intégrée en ressource et le runtime C++ est lié statiquement.
 
+Installeur MSI (après `build.bat`), sans outil à installer :
+
+```bat
+py -3.12 installer\make_msi.py
+```
+
+Produit `dist\Clodex-<version>-x64.msi`.
+
 Développement de l'interface :
 
 - **Rechargement depuis le disque** : `set CLODEX_UI_DIR=%CD%\ui` avant de lancer `Clodex.exe` sert `ui/` depuis le disque (F5 pour recharger, DevTools activés).
@@ -119,7 +127,7 @@ ui/                   interface (HTML/CSS/JS sans dépendance)
 third_party/webview2  en-têtes et chargeur statique du SDK WebView2 (Microsoft, licence BSD)
 third_party/whisper.cpp  reconnaissance vocale (ggml-org, licence MIT), v1.9.6
 res/logo.svg          logo de Clodex
-installer/            installeur MSI (WiX Toolset 3.14) : installer\build-msi.bat
+installer/make_msi.py installeur MSI, écrit avec le moteur Windows Installer (Python 3.12, msilib)
 ```
 
 ## Limites connues
