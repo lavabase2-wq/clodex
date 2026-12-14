@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Clodex</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <div class="app" id="app">
+    <!-- Barre latérale -->
+    <aside class="sidebar" aria-label="Conversations">
+      <div class="side-head">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"><svg class="mark-light" viewBox="0 0 96 96"><use href="#i-clodex-light"/></svg><svg class="mark-dark" viewBox="0 0 96 96"><use href="#i-clodex"/></svg></span>
+          <span class="brand-name">Clodex</span>
+        </div>
+        <span class="side-tools">
+          <button class="icon-btn side-collapse" id="helpBtn" aria-label="Aide et raccourcis" aria-keyshortcuts="F1" data-tip="Aide et raccourcis (F1)">
+            <svg class="icon" aria-hidden="true"><use href="#i-help"/></svg>
+          </button>
+          <button class="icon-btn side-collapse" id="sideCollapse" aria-label="Masquer la barre latérale" aria-keyshortcuts="Control+B" data-tip="Masquer la barre latérale (Ctrl+B)">
+            <svg class="icon" aria-hidden="true"><use href="#i-panel"/></svg>
+          </button>
+        </span>
+      </div>
+
+      <div class="side-actions">
+        <button class="side-action" id="newConv" aria-keyshortcuts="Control+N">
+          <svg class="icon" aria-hidden="true"><use href="#i-compose"/></svg>
+          <span>Nouvelle conversation</span><kbd>Ctrl N</kbd>
+        </button>
+        <label class="side-search">
+          <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+          <input id="convSearch" type="search" placeholder="Rechercher" aria-label="Rechercher une conversation" autocomplete="off" spellcheck="false">
+          <kbd>Ctrl K</kbd>
+        </label>
+      </div>
+
+      <nav class="conv-list" id="convList" aria-label="Historique"></nav>
+
+      <button class="env-card" id="envCard" aria-label="État de Claude et de Codex : ouvrir la vérification" data-tip="Revérifier l'installation et les abonnements">
+        <span class="env-row"><svg class="alogo alogo-claude" aria-hidden="true"><use href="#i-logo-claude"/></svg><span class="env-name">Claude</span><span class="env-val" id="envClaude">…</span></span>
+        <span class="env-row"><svg class="alogo alogo-codex" aria-hidden="true"><use href="#i-logo-openai"/></svg><span class="env-name">Codex</span><span class="env-val" id="envCodex">…</span></span>
+      </button>
+    </aside>
+
+    <!-- Zone principale -->
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn sidebar-toggle" id="sidebarToggle" aria-label="Afficher les conversations" aria-keyshortcuts="Control+B" data-tip="Afficher la barre latérale (Ctrl+B)">
+            <svg class="icon" aria-hidden="true"><use href="#i-panel"/></svg>
+          </button>
+          <button class="icon-btn topbar-new unfold" id="topNewConv" aria-label="Nouvelle conversation" aria-keyshortcuts="Control+N">
+            <svg class="icon" aria-hidden="true"><use href="#i-compose"/></svg><span class="unfold-label" aria-hidden="true"><span>Nouvelle conversation</span></span>
+          </button>
+          <h1 class="conv-title" id="convTitle" tabindex="0" data-tip="Renommer : double-clic ou F2">Nouvelle conversation</h1>
+        </div>
+        <div class="topbar-right">
+          <button class="chip" id="workspaceChip">
+            <svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg>
+            <span id="workspaceLabel">Choisir un dossier</span>
+          </button>
+          <button class="duo-pill" id="duoPill" aria-haspopup="dialog" aria-expanded="false">
+            <span class="duo-seg" id="duoArch"></span>
+            <svg class="icon duo-arrow" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+            <span class="duo-seg" id="duoDev"></span>
+            <svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Progression du binôme -->
+      <div class="stepper" id="stepper" hidden>
+        <ol>
+          <span class="step-ind" aria-hidden="true" hidden></span>
+          <li data-step="plan"><span class="step-dot"></span><span class="step-t">Plan</span></li>
+          <li data-step="code"><span class="step-dot"></span><span class="step-t">Code</span></li>
+          <li data-step="review"><span class="step-dot"></span><span class="step-t">Revue</span></li>
+        </ol>
+        <span class="stepper-label" id="stepperLabel" aria-live="polite"></span>
+        <span class="stepper-time" id="stepperTime"></span>
+      </div>
+
+      <div class="orb-stage" id="orbStage" aria-hidden="true" hidden><canvas id="orbCanvas"></canvas></div>
+
+      <!-- Écran d'accueil d'une nouvelle conversation -->
+      <section class="empty" id="emptyState" aria-labelledby="emptyTitle" hidden>
+        <span class="brand-mark hero" aria-hidden="true"><svg class="mark-light" viewBox="0 0 96 96"><use href="#i-clodex-light"/></svg><svg class="mark-dark" viewBox="0 0 96 96"><use href="#i-clodex"/></svg></span>
+        <h2 class="empty-title" id="emptyTitle">Sur quoi travaille-t-on ?</h2>
+        <p class="empty-loop" id="emptyLoop"></p>
+        <div class="empty-folder" id="emptyFolder"></div>
+        <div class="empty-examples" aria-label="Exemples de tâches">
+          <button type="button" class="example" data-example="Ajoute des tests unitaires pour le code qui n'en a pas encore">Ajouter les tests manquants</button>
+          <button type="button" class="example" data-example="Lance les tests, trouve pourquoi ils échouent et corrige les bugs">Corriger les tests qui échouent</button>
+          <button type="button" class="example" data-example="Explique l'architecture du projet et ses points faibles">Expliquer le projet</button>
+        </div>
+      </section>
+
+      <section class="thread" id="thread" aria-label="Messages">
+        <div class="thread-inner" id="threadInner"></div>
+      </section>
+
+      <!-- Saisie -->
+      <footer class="composer-wrap">
+        <div class="env-banner" id="envBanner" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+          <span id="envBannerText">Configuration incomplète</span>
+          <button class="link-btn" id="envBannerFix">Corriger</button>
+        </div>
+        <!-- Menu des commandes « / » : Claude à gauche, Codex à droite -->
+        <div class="slash-menu" id="slashMenu" role="listbox" aria-label="Commandes" hidden>
+          <div class="slash-col claude"><div class="slash-head"><svg class="alogo alogo-claude" aria-hidden="true"><use href="#i-logo-claude"/></svg>Claude</div><div class="slash-list" id="slashClaude"></div></div>
+          <div class="slash-col codex"><div class="slash-head"><svg class="alogo alogo-codex" aria-hidden="true"><use href="#i-logo-openai"/></svg>Codex<span class="slash-keys" aria-hidden="true">↑↓ choisir · ←→ agent · Entrée</span></div><div class="slash-list" id="slashCodex"></div></div>
+        </div>
+        <form class="composer" id="composer" autocomplete="off">
+          <div class="attachments" id="attachments" hidden></div>
+          <div class="composer-row">
+            <button type="button" class="icon-btn plus-btn" id="plusBtn" aria-label="Ajouter des fichiers ou choisir le dossier" aria-haspopup="menu" title="Ajouter">
+              <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>
+            </button>
+            <label class="sr-only" for="input">Message</label>
+            <textarea id="input" rows="1" placeholder="Décrivez une tâche ou posez une question." spellcheck="true" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="slashMenu" aria-label="Message aux agents"></textarea>
+            <button type="button" class="icon-btn mic-btn" id="micBtn" aria-label="Dicter" aria-pressed="false" aria-keyshortcuts="Control+M">
+              <svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg>
+              <span class="mic-ring" aria-hidden="true"></span>
+            </button>
+            <button type="submit" class="send-btn" id="sendBtn" aria-label="Envoyer" hidden>
+              <svg class="icon" aria-hidden="true"><use href="#i-arrow-up"/></svg>
+            </button>
+            <button type="button" class="send-btn stop" id="stopBtn" aria-label="Arrêter les agents" aria-keyshortcuts="Escape" data-tip="Arrêter les agents (Échap)" hidden>
+              <svg class="icon" aria-hidden="true"><use href="#i-stop"/></svg>
+            </button>
+          </div>
+          <div class="voice-line" id="voiceLine" hidden></div>
+        </form>
+        <div class="composer-meta">
+          <div class="meta-left">
+            <button type="button" class="model-btn" id="modelBtnClaude" data-agent="claude" aria-haspopup="menu"></button>
+            <button type="button" class="model-btn" id="modelBtnCodex" data-agent="codex" aria-haspopup="menu"></button>
+          </div>
+          <button type="button" class="usage-btn" id="usageBtn" aria-haspopup="dialog"></button>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Réglages du binôme -->
+  <div class="popover spot" id="duoPopover" role="dialog" aria-label="Rôles et revue" hidden>
+    <div class="pop-section">
+      <div class="pop-label">Qui fait quoi ?</div>
+      <div class="roles">
+        <div class="role-card" id="roleArch">
+          <span class="role-kicker">Architecte</span>
+          <span class="role-desc">Planifie et relit</span>
+          <span class="role-agent" id="roleArchAgent"></span>
+        </div>
+        <button class="icon-btn swap-btn" id="swapRoles" aria-label="Inverser les rôles" title="Inverser les rôles">
+          <svg class="icon" aria-hidden="true"><use href="#i-swap"/></svg>
+        </button>
+        <div class="role-card" id="roleDev">
+          <span class="role-kicker">Développeur</span>
+          <span class="role-desc">Écrit le code et lance les tests</span>
+          <span class="role-agent" id="roleDevAgent"></span>
+        </div>
+      </div>
+    </div>
+    <div class="pop-section">
+      <div class="field inline">
+        <label for="maxRounds">Cycles de revue maximum</label>
+        <div class="stepper-input">
+          <button type="button" class="icon-btn" id="roundsMinus" aria-label="Un cycle de moins">−</button>
+          <output id="maxRounds">3</output>
+          <button type="button" class="icon-btn" id="roundsPlus" aria-label="Un cycle de plus">+</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Vérification de l'environnement -->
+  <div class="overlay" id="checkOverlay" hidden>
+    <div class="sheet spot" role="dialog" aria-modal="true" aria-labelledby="checkTitle" aria-describedby="checkSubtitle" tabindex="-1">
+      <div class="sheet-head">
+        <span class="brand-mark big" aria-hidden="true">
+          <svg class="mark-light" viewBox="0 0 96 96"><use href="#i-clodex-light"/></svg><svg class="mark-dark" viewBox="0 0 96 96"><use href="#i-clodex"/></svg>
+        </span>
+        <div>
+          <h2 id="checkTitle">Préparation de Clodex</h2>
+          <p class="muted" id="checkSubtitle">Vérification de Claude Code, de Codex et de vos abonnements…</p>
+        </div>
+      </div>
+      <ul class="checks" id="checkList"></ul>
+      <pre class="fix-log" id="fixLog" hidden></pre>
+      <div class="sheet-foot">
+        <button class="btn btn-ghost" id="recheck">
+          <svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>Revérifier
+        </button>
+        <span class="spacer"></span>
+        <button class="btn btn-primary" id="fixAll" hidden>Tout installer et connecter</button>
+        <button class="btn btn-primary" id="checkContinue" disabled>Continuer</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="menu model-menu" id="modelMenu" role="menu" hidden></div>
+  <div class="menu sub-menu" id="subMenu" role="menu" hidden></div>
+  <div class="menu plus-menu" id="plusMenu" role="menu" hidden>
+    <button class="menu-item" role="menuitem" data-plus="files"><svg class="icon" aria-hidden="true"><use href="#i-paperclip"/></svg><span>Joindre des fichiers</span></button>
+    <button class="menu-item" role="menuitem" data-plus="folder"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg><span>Dossier du projet…</span></button>
+  </div>
+  <div class="menu usage-pop" id="usagePop" role="dialog" aria-label="Limites et contexte" hidden></div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <div class="sr-only" id="announcer" aria-live="polite"></div>
+  <div class="tip" id="tip" role="tooltip" hidden></div>
+
+  <!-- Aide et raccourcis (F1) -->
+  <div class="overlay" id="helpOverlay" hidden>
+    <div class="sheet help-sheet" role="dialog" aria-modal="true" aria-labelledby="helpTitle" tabindex="-1">
+      <div class="sheet-head">
+        <div>
+          <h2 id="helpTitle">Aide et raccourcis</h2>
+          <p class="muted">Comment Clodex fait travailler les deux agents</p>
+        </div>
+      </div>
+      <ol class="help-loop">
+        <li><strong>Plan</strong><span>L'architecte lit le projet et écrit un plan</span></li>
+        <li><strong>Code</strong><span>Le développeur écrit le code et lance les tests</span></li>
+        <li><strong>Revue</strong><span>L'architecte relit. S'il demande des corrections, le développeur corrige, puis nouvelle revue, jusqu'à l'approbation ou la limite de cycles</span></li>
+      </ol>
+      <dl class="help-terms">
+        <dt>Rôles</dt><dd>Qui planifie et qui code. Le bouton en haut à droite les inverse et règle le nombre de cycles de revue</dd>
+        <dt>Effort</dt><dd>Le temps de réflexion accordé au modèle : plus il est élevé, plus la réponse est soignée, plus elle est lente et plus elle consomme vos limites</dd>
+        <dt>Limites</dt><dd>La part de votre abonnement utilisée sur la session de 5 h. Cliquez sur les pourcentages pour la semaine et le contexte</dd>
+        <dt>Commandes</dt><dd>Tapez / dans la saisie pour les commandes de Claude et de Codex</dd>
+      </dl>
+      <div class="help-keys">
+        <span><kbd>Ctrl N</kbd>Nouvelle conversation</span>
+        <span><kbd>Ctrl K</kbd>Rechercher</span>
+        <span><kbd>Ctrl B</kbd>Barre latérale</span>
+        <span><kbd>Ctrl M</kbd>Dicter</span>
+        <span><kbd>Échap</kbd>Arrêter les agents</span>
+        <span><kbd>F2</kbd>Renommer</span>
+        <span><kbd>Ctrl Z</kbd>Annuler une suppression</span>
+        <span><kbd>F1</kbd>Cette aide</span>
+      </div>
+      <div class="sheet-foot">
+        <span class="spacer"></span>
+        <button class="btn btn-primary" id="helpClose">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Icônes (style trait 1.75, inspirées de Lucide) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <!-- Logos Claude et OpenAI (Codex) : marques de leurs propriétaires, tracés Simple Icons. -->
+      <symbol id="i-logo-claude" viewBox="0 0 24 24"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></symbol>
+      <symbol id="i-logo-openai" viewBox="0 0 24 24"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></symbol>
+      <symbol id="i-clodex-light" viewBox="0 0 96 96"><image href="data:image/png;base64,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" width="96" height="96"/></symbol>
+      <symbol id="i-clodex" viewBox="0 0 96 96"><image href="data:image/png;base64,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" width="96" height="96"/></symbol>
+      <symbol id="i-compose" viewBox="0 0 24 24"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M18.4 2.6a2 2 0 0 1 2.8 2.8L12 14.6 8 16l1.4-4z"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-folder" viewBox="0 0 24 24"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></symbol>
+      <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7M12 19V5"/></symbol>
+      <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+      <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+      <symbol id="i-swap" viewBox="0 0 24 24"><path d="m16 3 4 4-4 4M20 7H4M8 21l-4-4 4-4M4 17h16"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5"/></symbol>
+      <symbol id="i-terminal" viewBox="0 0 24 24"><path d="m4 17 6-6-6-6M12 19h8"/></symbol>
+      <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></symbol>
+      <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></symbol>
+      <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+      <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 8V4M9 13v2M15 13v2"/></symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+      <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></symbol>
+      <symbol id="i-external" viewBox="0 0 24 24"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+      <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/></symbol>
+      <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4"/></symbol>
+      <symbol id="i-paperclip" viewBox="0 0 24 24"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></symbol>
+      <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+      <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></symbol>
+      <symbol id="i-prompt" viewBox="0 0 24 24"><path d="m5 8 4 4-4 4M12 16h7"/></symbol>
+    </defs>
+  </svg>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+build/
+dist/
+*.exe
+*.msi
+*.wixobj
+*.wixpdb
+!third_party/**
+
+# Brouillons et rapports locaux
+.impeccable/
+res/variantes/

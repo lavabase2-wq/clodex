@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Installeur MSI de Clodex (WiX Toolset 3). Construit par installer\build-msi.bat. -->
+<?define Version = "1.0.0" ?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="Clodex" Language="1036" Codepage="1252" Version="$(var.Version)"
+           Manufacturer="Clodex" UpgradeCode="68b04969-75f3-4390-92bf-f8927b131127">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" Platform="x64"
+             Description="Clodex : Claude Code et Codex en binôme" />
+
+    <!-- Une nouvelle version remplace l'ancienne ; jamais de retour en arrière silencieux. -->
+    <MajorUpgrade DowngradeErrorMessage="Une version plus récente de Clodex est déjà installée." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="ClodexIcon" SourceFile="..\res\app.ico" />
+    <Property Id="ARPPRODUCTICON" Value="ClodexIcon" />
+    <Property Id="ARPURLINFOABOUT" Value="$(var.RepoUrl)" />
+    <Property Id="ARPHELPLINK" Value="$(var.RepoUrl)" />
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFiles64Folder">
+        <Directory Id="INSTALLFOLDER" Name="Clodex" />
+      </Directory>
+      <Directory Id="ProgramMenuFolder" />
+      <Directory Id="DesktopFolder" />
+    </Directory>
+
+    <DirectoryRef Id="INSTALLFOLDER">
+      <Component Id="ClodexExe" Guid="*" Win64="yes">
+        <File Id="ClodexExeFile" Source="..\Clodex.exe" KeyPath="yes" />
+      </Component>
+      <Component Id="ClodexLicense" Guid="*" Win64="yes">
+        <File Id="LicenseFile" Source="..\LICENSE" Name="LICENSE.txt" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+
+    <!-- Raccourcis : menu Démarrer et bureau. -->
+    <DirectoryRef Id="ProgramMenuFolder">
+      <Component Id="StartMenuShortcut" Guid="*">
+        <Shortcut Id="StartMenuClodex" Name="Clodex" Description="Claude Code et Codex en binôme"
+                  Target="[INSTALLFOLDER]Clodex.exe" WorkingDirectory="INSTALLFOLDER" Icon="ClodexIcon" />
+        <RegistryValue Root="HKCU" Key="Software\Clodex" Name="startmenu" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+    <DirectoryRef Id="DesktopFolder">
+      <Component Id="DesktopShortcut" Guid="*">
+        <Shortcut Id="DesktopClodex" Name="Clodex" Description="Claude Code et Codex en binôme"
+                  Target="[INSTALLFOLDER]Clodex.exe" WorkingDirectory="INSTALLFOLDER" Icon="ClodexIcon" />
+        <RegistryValue Root="HKCU" Key="Software\Clodex" Name="desktop" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+
+    <Feature Id="Main" Title="Clodex" Level="1">
+      <ComponentRef Id="ClodexExe" />
+      <ComponentRef Id="ClodexLicense" />
+      <ComponentRef Id="StartMenuShortcut" />
+      <ComponentRef Id="DesktopShortcut" />
+    </Feature>
+
+    <!-- Proposer de lancer Clodex à la fin de l'installation. -->
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Lancer Clodex" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <Property Id="WixShellExecTarget" Value="[#ClodexExeFile]" />
+    <CustomAction Id="LaunchClodex" BinaryKey="WixCA" DllEntry="WixShellExec" Impersonate="yes" />
+    <UI>
+      <UIRef Id="WixUI_Minimal" />
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchClodex">WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 and NOT Installed</Publish>
+    </UI>
+    <WixVariable Id="WixUILicenseRtf" Value="License.rtf" />
+  </Product>
+</Wix>
